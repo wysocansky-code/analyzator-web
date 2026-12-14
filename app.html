@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070A12">
+<title>Analyzátor – behaviorálna analýza</title>
+<meta name="web-build" content="7" data-version="2.2.1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070A12;--bg2:#0B1020;--card:#0F1524;--card2:#151C2F;--card3:#1B2338;--line:rgba(148,163,184,.10);--line2:rgba(148,163,184,.18);
+  --t:#ECF1FA;--t2:#B7C0D3;--m:#7D879C;--a:#6E8BFF;--a2:#22D3EE;--grad:linear-gradient(135deg,#6E8BFF 0%,#22D3EE 100%);
+  --g:#34D399;--y:#FBBF24;--o:#FB923C;--r:#F43F5E;--radius:20px;--shadow:0 10px 30px -12px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.03) inset;
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip;
+  background-image:radial-gradient(900px 500px at -10% -10%,rgba(110,139,255,.16),transparent 60%),radial-gradient(800px 500px at 110% 20%,rgba(34,211,238,.10),transparent 60%);background-attachment:fixed;min-height:100vh}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+svg.i.f{fill:currentColor;stroke:none}
+/* app bar */
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 18px 10px;background:rgba(7,10,18,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+.logo{width:38px;height:38px;border-radius:12px;background:var(--grad);display:grid;place-items:center;box-shadow:0 6px 20px -6px rgba(110,139,255,.7)}
+.logo svg{width:22px;height:22px;stroke:#fff}
+.brand{overflow:hidden}.brand b{display:block;font-size:16px;font-weight:700;letter-spacing:-.01em}.brand span{display:block;font-size:12px;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-pill{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;padding:6px 11px;border-radius:99px;background:var(--card2);border:1px solid var(--line2);color:var(--t2)}
+.live-pill i{width:8px;height:8px;border-radius:50%;background:var(--m)}
+.live-pill.on{color:#fff;border-color:rgba(244,63,94,.5);background:rgba(244,63,94,.12)}.live-pill.on i{background:var(--r);animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(244,63,94,.7)}70%{box-shadow:0 0 0 8px rgba(244,63,94,0)}100%{box-shadow:0 0 0 0 rgba(244,63,94,0)}}
+/* bottom nav */
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:4px;padding:6px;border-radius:24px;background:rgba(15,21,36,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--line2);box-shadow:0 20px 40px -10px rgba(0,0,0,.7);width:min(520px,calc(100% - 24px))}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--m);padding:8px 4px 7px;border-radius:18px;font:600 11px Inter,system-ui,sans-serif;cursor:pointer;transition:.2s}
+nav button svg.i{width:22px;height:22px}
+nav button.on{color:#fff;background:linear-gradient(135deg,rgba(110,139,255,.28),rgba(34,211,238,.16));box-shadow:inset 0 0 0 1px rgba(110,139,255,.35)}
+main{max-width:1180px;margin:0 auto;padding:16px 16px calc(110px + env(safe-area-inset-bottom))}
+section[hidden]{display:none!important}
+h2.pt{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:6px 2px 4px}
+p.ps{color:var(--m);margin:0 2px 16px;font-size:14px}
+/* cards */
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:var(--shadow);overflow-x:auto}
+.card h3{display:flex;align-items:center;gap:9px;margin:0 0 12px;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.card h3 .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(110,139,255,.14);color:var(--a)}
+.card h3 .ic svg{width:17px;height:17px}
+.card h3 small{margin-left:auto;font-weight:500;color:var(--m);font-size:12px}
+.muted{color:var(--m)}
+.row,.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row+.row{margin-top:10px}
+/* inputs */
+select,input,textarea{font:inherit;font-size:16px;color:var(--t);background:var(--bg2);border:1px solid var(--line2);border-radius:14px;padding:11px 13px;outline:none;transition:border .2s,box-shadow .2s}
+select:focus,input:focus,textarea:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(110,139,255,.2)}
+textarea{width:100%;font-size:14px;line-height:1.5;resize:vertical}
+label{color:var(--t2);font-size:13px;font-weight:500}
+label select,label input{margin-left:6px}
+button{font:600 14px Inter,system-ui,sans-serif;color:var(--t);background:var(--card3);border:1px solid var(--line2);border-radius:14px;padding:11px 15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;transition:transform .1s,background .2s,opacity .2s}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--grad);border:0;color:#fff;box-shadow:0 10px 24px -10px rgba(110,139,255,.8)}
+button.danger{background:linear-gradient(135deg,#F43F5E,#FB7185);border:0;color:#fff;box-shadow:0 10px 24px -10px rgba(244,63,94,.8)}
+button.ghost{background:transparent}
+button.big{width:100%;min-height:56px;font-size:16px;border-radius:18px}
+/* toggles */
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);color:var(--t);font-size:14px}
+.tg:last-child{border-bottom:0}.tg small{display:block;color:var(--m);font-size:12px;font-weight:400}
+.tg input{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:99px;background:var(--card3);border:1px solid var(--line2);position:relative;padding:0;margin:0;flex:none;cursor:pointer;transition:.2s}
+.tg input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.tg input:checked{background:var(--grad);border-color:transparent}.tg input:checked::after{left:21px}
+.tg select{max-width:55%}
+/* segmented source picker */
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.seg button{flex-direction:column;align-items:flex-start;gap:6px;padding:12px;min-height:84px;border-radius:16px;text-align:left;background:var(--bg2);font-size:13px;font-weight:600}
+.seg button svg.i{width:22px;height:22px;color:var(--a)}
+.seg button small{font-weight:400;color:var(--m);font-size:11.5px;line-height:1.3}
+.seg button.on{border-color:transparent;background:linear-gradient(135deg,rgba(110,139,255,.22),rgba(34,211,238,.12));box-shadow:inset 0 0 0 1.5px rgba(110,139,255,.7)}
+.hiddensel{display:none}
+details.set{margin-top:4px}
+details.set summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;color:var(--t2);font-weight:600;font-size:14px;padding:6px 2px}
+details.set summary::-webkit-details-marker{display:none}
+details.set summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--m);border-bottom:2px solid var(--m);transform:rotate(45deg);transition:.2s}
+details.set[open] summary::after{transform:rotate(-135deg)}
+/* live layout */
+.live-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:start}
+.live-grid>div{display:flex;flex-direction:column;gap:14px}.live-grid .card{margin:0}
+@media(max-width:900px){.live-grid{grid-template-columns:minmax(0,1fr)}.live-grid>div{display:contents}
+ .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.o7{order:7}.o8{order:8}.o9{order:9}}
+.vwrap{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:16/10;display:grid;place-items:center;border:1px solid var(--line)}
+.vwrap video{width:100%;height:100%;object-fit:contain;display:block}
+.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-fit:contain}
+.vwrap .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--m);font-size:13px;pointer-events:none}
+.vwrap .empty svg{width:44px;height:44px;stroke:var(--a);opacity:.7;margin-bottom:6px}
+#vstatus{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);padding:6px 11px;border-radius:99px;font-size:12px;font-weight:600}
+#vstatus::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--a2)}
+#vtimer{position:absolute;right:12px;top:12px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);padding:6px 11px;border-radius:99px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.callhint{display:none;gap:12px;align-items:flex-start;background:linear-gradient(135deg,rgba(52,211,153,.12),rgba(34,211,238,.06));border:1px solid rgba(52,211,153,.3);border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:13.5px;color:var(--t2)}
+.callhint svg{color:var(--g);margin-top:1px}
+/* gauge */
+.gauge{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.ring{position:relative;width:150px;height:150px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .ctr{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .ctr b{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1}.ring .ctr b small{font-size:18px;font-weight:700;opacity:.7}
+.ring .ctr span{display:block;font-size:11px;color:var(--m);margin-top:3px;text-transform:none}
+#glabel{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.gsub{font-size:13px;color:var(--m);margin-top:2px}
+.bprog{margin-top:12px}.bprog .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--t2);margin-bottom:6px}
+.track{height:8px;background:var(--bg2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.track>div{height:100%;width:0;border-radius:99px;background:var(--grad);transition:width .35s}
+#bstate:empty{display:none}
+/* meters */
+.meter{display:grid;grid-template-columns:30px 82px minmax(0,1fr) 42px;gap:10px;align-items:center;padding:6px 0}
+.meter .mi{width:30px;height:30px;border-radius:10px;display:grid;place-items:center}
+.meter .mi svg{width:16px;height:16px}
+.meter span{font-size:13px;font-weight:600;color:var(--t2)}
+.meter em{font-style:normal;font-size:12px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;color:var(--t2)}
+.mbar{height:8px;background:var(--bg2);border-radius:99px;overflow:hidden}.mbar div{height:100%;width:0;border-radius:99px;transition:width .3s}
+/* feed / transcript */
+.feed,.trans{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
+.fi{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);font-size:13px;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.fi .dt{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex:none}.fi .dt svg{width:15px;height:15px}
+.fi b{font-weight:600}.fi .d{display:block;color:var(--m);font-size:12px}
+.fi .tm{margin-left:auto;font-size:11px;color:var(--m);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fi.sys{background:transparent;border-style:dashed;color:var(--t2)}
+.tm{color:var(--m);font-variant-numeric:tabular-nums;margin-right:6px;font-size:12px}
+.bub{max-width:88%;padding:9px 12px;border-radius:16px 16px 16px 4px;background:var(--card3);font-size:14px;align-self:flex-start;animation:in .25s}
+.bub.f{background:linear-gradient(135deg,rgba(244,63,94,.18),rgba(251,146,60,.10));border:1px solid rgba(244,63,94,.35)}
+.bub .tm{display:block;font-size:10.5px;margin:0 0 2px}
+.trans .interim{color:var(--m);font-style:italic;font-size:13px;padding:2px 6px}
+.tactic{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,rgba(110,139,255,.16),rgba(34,211,238,.08));border:1px solid rgba(110,139,255,.35);border-radius:16px;padding:14px;font-size:14px;line-height:1.45}
+.tactic svg{color:var(--a2);flex:none;margin-top:1px}
+#timeline{width:100%;height:150px;display:block}
+.qrow{display:flex;gap:8px}.qrow input{flex:1}
+/* chips, stats */
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;font-size:11.5px;font-weight:600;margin:2px 3px 2px 0;background:var(--bg2);border:1px solid var(--line2);color:var(--t2);white-space:nowrap}
+.chip i{width:7px;height:7px;border-radius:50%}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px;position:relative;overflow:hidden}
+.stat .si{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:rgba(110,139,255,.14);color:var(--a);margin-bottom:10px}.stat .si svg{width:17px;height:17px}
+.stat .k{font-size:12px;color:var(--m);font-weight:500}
+.big{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.stat .sub{font-size:12px;color:var(--m);margin-top:2px}
+.hero{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+@media(max-width:560px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.gauge{grid-template-columns:1fr;justify-items:center;text-align:center}}
+.verdict{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:99px;font-weight:700;font-size:13px;margin:8px 0 10px}
+.note{font-size:13px;color:var(--t2);line-height:1.55;background:var(--bg2);border-radius:14px;padding:12px 14px;border:1px solid var(--line)}
+/* questions */
+.q{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.q .qh{display:flex;align-items:center;gap:10px}
+.q .qn{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;background:var(--card3);flex:none}
+.q .qt{font-weight:600;font-size:14px}.q .qm{font-size:12px;color:var(--m)}
+.q .rt{margin-left:auto;text-align:right;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}.q .rt small{display:block;font-size:11px;font-weight:600}
+.q .ans{font-size:13px;color:var(--t2);margin:10px 0 8px;font-style:italic}
+.hbar{height:10px;background:var(--card3);border-radius:99px;overflow:hidden;margin:10px 0 6px}.hbar div{height:100%;border-radius:99px}
+/* bars list */
+.bl{display:grid;grid-template-columns:110px minmax(0,1fr) 48px;gap:10px;align-items:center;font-size:13px;padding:5px 0}
+.bl b{font-weight:600;color:var(--t2)}.bl em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+/* donut */
+.donut{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.legend div{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0}.legend b{margin-left:4px}
+/* messages */
+.msgs{display:flex;flex-direction:column;gap:4px}
+.ctxb{align-self:flex-end;max-width:80%;background:var(--card3);color:var(--t2);padding:8px 12px;border-radius:16px 16px 4px 16px;font-size:13px;margin-top:10px}
+.ctxb small{display:block;font-size:11px;color:var(--m);font-weight:600}
+.mb{align-self:flex-start;max-width:92%;display:flex;gap:10px;align-items:flex-start}
+.mb .bb{background:var(--card2);border:1px solid var(--line2);padding:10px 12px;border-radius:16px 16px 16px 4px;font-size:14px}
+.mb .bb .who{font-size:11px;font-weight:700;color:var(--a2);display:block;margin-bottom:2px}
+.mb .bb .cues{margin-top:6px}.mb .bb .chip{white-space:normal}
+.sc{width:44px;height:44px;flex:none;position:relative}
+.sc svg{width:100%;height:100%;transform:rotate(-90deg)}.sc b{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:800}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+th{color:var(--m);font-weight:600;font-size:12px}
+pre.ai{white-space:pre-wrap;font-family:inherit;background:var(--bg2);padding:14px;border-radius:14px;border:1px solid var(--line);font-size:14px;line-height:1.55;margin:0}
+mark{background:rgba(251,191,36,.22);color:#fff;border-radius:4px;padding:0 3px}
+kbd{background:var(--card3);border:1px solid var(--line2);border-radius:6px;padding:1px 6px;font-size:12px}
+ul,ol{padding-left:20px;margin:0}li{margin:6px 0;color:var(--t2);font-size:14px}li b{color:var(--t)}
+.empty-st{text-align:center;padding:34px 16px;color:var(--m)}
+.empty-st svg{width:46px;height:46px;stroke:var(--a);opacity:.6;margin-bottom:8px}
+.empty-st b{display:block;color:var(--t);font-size:16px;margin-bottom:4px}
+.tline{margin-top:6px;font-size:12px;color:var(--m);display:flex;gap:14px;flex-wrap:wrap}
+.disclaimer{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--t2);background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.25);border-radius:14px;padding:10px 12px;margin-bottom:14px}
+.disclaimer svg{color:var(--y);width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.ordrow{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13.5px}.ordrow:last-child{border-bottom:0}
+.ordrow .on{color:var(--m);width:18px}.ordrow b{font-weight:600}.ordrow em{font-style:normal;font-size:12px;margin-left:auto}
+.ordbtn{display:flex;gap:6px}.ordbtn button{min-height:36px;padding:4px 11px;border-radius:10px}
+#aiToast{display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;background:rgba(15,21,36,.94);border:1px solid var(--line2);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--t);text-align:center;backdrop-filter:blur(10px)}
+#otaBanner{display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:46;background:linear-gradient(135deg,rgba(110,139,255,.95),rgba(34,211,238,.9));color:#04101f;border-radius:16px;padding:10px 14px;font-size:13.5px;font-weight:600;align-items:center;gap:10px;box-shadow:0 10px 30px -10px rgba(0,0,0,.7)}
+#otaBanner button{min-height:36px;padding:6px 14px;background:#04101f;color:#fff;border:0;border-radius:12px;margin-left:auto}
+input,select,textarea{-webkit-user-select:text;user-select:text;touch-action:manipulation}
+body.kb nav{display:none}body.kb main{padding-bottom:45vh}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12s2-4 5-4 5 4 5 4-2 4-5 4-5-4-5-4z"/><circle cx="12" cy="12" r="1.2"/></svg></div>
+  <div class="brand"><b>Analyzátor</b><span>Behaviorálna analýza v reálnom čase</span></div>
+  <div class="live-pill" id="livePill"><i></i><span>Pripravené</span></div>
+</header>
+
+<main>
+<!-- ================= LIVE ================= -->
+<section id="tab-live">
+  <h2 class="pt">Živá analýza</h2><!-- v2.1 -->
+  <p class="ps">Tvár, mikrovýrazy, hlas a reč – porovnané s normálom konkrétneho človeka.</p>
+  <div class="disclaimer"><i data-i="alert"></i><div>Meria signály stresu, kognitívnej záťaže a nesúladu voči <b>baseline</b>. Nie je to detektor klamstva – ukazuje, kde sa doptať.</div></div>
+  <div class="live-grid">
+    <div>
+      <div class="card o1">
+        <h3><span class="ic"><i data-i="target"></i></span>Zdroj</h3>
+        <div class="seg" id="seg"></div>
+        <select id="src" class="hiddensel">
+          <option value="cam">Kamera</option>
+          <option value="screen">Obrazovka</option>
+          <option value="file">Video súbor</option>
+        </select>
+        <input type="file" id="file" accept="video/*" style="display:none">
+        <div class="callhint" id="callhint"><i data-i="phone"></i><div><b>WhatsApp / videohovor:</b> stlač Spustiť, povoľ snímanie obrazovky a prepni do WhatsAppu. Nad hovorom sa zobrazí plávajúca bublina s indexom, výrazom tváre a tým, kto hovorí. ⚑ označí kľúčovú otázku, ■ ukončí analýzu a otvorí vyhodnotenie.</div></div>
+        <details class="set">
+          <summary><i data-i="sliders"></i>Nastavenia relácie</summary>
+          <div class="tg">Jazyk reči<select id="lang"><option value="sk-SK">slovenčina</option><option value="cs-CZ">čeština</option><option value="en-US">angličtina</option></select></div>
+          <div class="tg"><div>Dĺžka baseline<small>neutrálny rozhovor na kalibráciu</small></div><select id="baseDur"><option value="30">30 s</option><option value="60" selected>60 s</option><option value="90">90 s</option><option value="120">120 s</option></select></div>
+          <div class="tg"><div>Prepis reči<small>obsah a jazykové signály</small></div><input type="checkbox" id="speech" checked></div>
+          <div class="tg"><div>Sledovanie rúk<small>ruka pri tvári, zakrývanie úst</small></div><input type="checkbox" id="hands" checked></div>
+          <div class="tg"><div>AI priebežne<small>každé 2 min hľadá rozpory v prepise</small></div><input type="checkbox" id="aiLive"></div>
+        </details>
+        <div class="row" style="margin-top:12px">
+          <button id="start" class="primary big"><i data-i="play" data-f="1"></i>Spustiť analýzu</button>
+          <button id="stop" class="danger big" disabled style="display:none"><i data-i="stop" data-f="1"></i>Stop a vyhodnotiť</button>
+        </div>
+      </div>
+      <div class="card o2" style="padding:10px">
+        <div class="vwrap"><video id="vid" playsinline muted></video><canvas id="ov"></canvas>
+          <div class="empty" id="vempty"><div><i data-i="scan"></i><br>Obraz sa zobrazí po spustení</div></div>
+          <div id="vstatus">Pripravené</div><div id="vtimer">00:00</div></div>
+      </div>
+      <div class="card o5">
+        <h3><span class="ic"><i data-i="flag"></i></span>Kľúčová otázka<small><kbd>M</kbd> na PC</small></h3>
+        <div class="qrow"><input id="qtext" placeholder="Čo si sa práve opýtal? (voliteľné)"><button id="mark" class="primary" disabled><i data-i="flag"></i>Označiť</button></div>
+        <div class="row"><button id="recal" class="ghost" disabled><i data-i="refresh"></i>Prekalibrovať baseline</button></div>
+      </div>
+      <div class="card o7">
+        <h3><span class="ic"><i data-i="chart"></i></span>Priebeh<small>posledné 2 min</small></h3>
+        <canvas id="timeline"></canvas>
+        <div class="tline"><span><span class="dot" style="background:rgba(255,255,255,.25)"></span>baseline</span><span><span class="dot" style="background:var(--y)"></span>⚑ otázka</span><span><span class="dot" style="background:var(--a)"></span>index</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="card o3">
+        <div class="gauge">
+          <div class="ring" id="ring"><svg viewBox="0 0 120 120"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6E8BFF"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
+            <circle cx="60" cy="60" r="50" stroke="rgba(148,163,184,.12)" stroke-width="11" fill="none"/>
+            <circle id="ringArc" cx="60" cy="60" r="50" stroke="url(#rg)" stroke-width="11" fill="none" stroke-linecap="round" stroke-dasharray="0 314.16" opacity="0" style="transition:stroke-dasharray .35s,stroke .35s"/></svg>
+            <div class="ctr"><div><b id="gval">0<small>%</small></b><span>intenzita</span></div></div></div>
+          <div>
+            <div id="glabel">Čakám na štart</div>
+            <div class="gsub" id="gsub">Index stresových a nesúladových signálov</div>
+            <div class="bprog"><div class="lbl"><span>Kalibrácia normálu</span><span id="bpct">0 %</span></div><div class="track"><div id="bfill"></div></div></div>
+            <div id="bstate" class="gsub" style="color:var(--y)"></div>
+            <div id="gfill" style="display:none"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card o4"><h3><span class="ic"><i data-i="activity"></i></span>Kanály<small>aktivita posledných 6 s</small></h3><div id="meters"></div></div>
+      <div class="card o6"><h3><span class="ic"><i data-i="sparkles"></i></span>Čo urobiť teraz</h3>
+        <div id="tactic" class="tactic"><i data-i="sparkles"></i><div>Začni 1–2 minútami neutrálnych tém (počasie, deň, práca). To je baseline – bez nej nemajú ostatné čísla zmysel.</div></div></div>
+      <div class="card o8"><h3><span class="ic"><i data-i="list"></i></span>Udalosti</h3><div id="feed" class="feed"></div></div>
+      <div class="card o9"><h3><span class="ic"><i data-i="msg"></i></span>Prepis</h3><div id="trans" class="trans"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TEXT ================= -->
+<section id="tab-text" hidden>
+  <h2 class="pt">Správy</h2>
+  <p class="ps">Textovky, export chatu alebo screenshoty. Analyzuje sa jazyk osoby voči jej vlastnému normálu, reakcie na otázky a oneskorenia.</p>
+  <div class="card">
+    <h3><span class="ic"><i data-i="msg"></i></span>Konverzácia</h3>
+    <textarea id="chat" rows="8" placeholder="[14.12.26, 10:46:12] Peter: kde si bol včera večer?&#10;[14.12.26, 10:58:40] Jana: úprimne, bola som doma, asi celý večer…"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button id="shots" class="primary"><i data-i="image"></i>Pridať screenshoty</button><input type="file" id="shotFile" accept="image/*" multiple style="display:none">
+      <button id="parse"><i data-i="list"></i>Načítať text</button>
+    </div>
+    <details class="set" style="margin-top:8px"><summary><i data-i="sliders"></i>Možnosti</summary>
+      <div class="tg">Jazyk<select id="tlang"><option value="sk-SK">slovenčina</option><option value="cs-CZ">čeština</option><option value="en-US">angličtina</option></select></div>
+      <div class="tg">Analyzovať osobu<select id="who"></select></div>
+    </details>
+    <div class="row" style="margin-top:10px">
+      <button id="tanal" class="primary" disabled style="flex:1"><i data-i="activity"></i>Analyzovať</button>
+      <button id="tclaude" disabled style="flex:1"><i data-i="sparkles"></i>Hĺbková AI analýza</button>
+    </div>
+    <p class="muted" style="font-size:12.5px;margin:10px 2px 0">Tip: v WhatsAppe označ screenshoty alebo chat → Zdieľať → Analyzátor. Export celého chatu: ⋮ → Ďalšie → Exportovať chat → bez médií.</p>
+  </div>
+  <div id="tout"></div>
+</section>
+
+<!-- ================= REPORT ================= -->
+<section id="tab-report" hidden>
+  <h2 class="pt">Vyhodnotenie</h2>
+  <p class="ps">Súhrn poslednej relácie: priebeh, reakcie na kľúčové otázky a čo sa pýtať ďalej.</p>
+  <select id="hist" style="display:none;width:100%;margin-bottom:10px"><option value="">Predchádzajúce hovory…</option></select>
+  <div class="row" style="margin-bottom:14px">
+    <button id="rClaude" class="primary" disabled style="flex:2 1 200px"><i data-i="sparkles"></i>AI analýza prepisu</button>
+    <button id="expHtml" disabled style="flex:1 1 100px"><i data-i="download"></i>Report</button><button id="expJson" disabled style="flex:1 1 100px"><i data-i="download"></i>Dáta</button></div>
+  <div id="report"><div class="card empty-st"><i data-i="chart"></i><b>Zatiaľ žiadna relácia</b>Spusti živú analýzu alebo hovor a ukonči ju tlačidlom Stop.</div></div>
+</section>
+
+<!-- ================= METHOD ================= -->
+<section id="tab-method" hidden>
+  <h2 class="pt">Nastavenia</h2>
+  <p class="ps">AI kľúč, metodika a limity.</p>
+  <div class="card" id="otaCard">
+    <h3><span class="ic"><i data-i="refresh"></i></span>Aktualizácie</h3>
+    <div id="otaInfo" class="note" style="margin-bottom:10px"></div>
+    <div class="row"><button id="otaCheck" class="primary"><i data-i="refresh"></i>Skontrolovať teraz</button><button id="otaApply" style="display:none"></button></div>
+    <div id="otaState" class="muted" style="font-size:13px;margin-top:8px"></div>
+    <p class="muted" style="font-size:12.5px;margin:10px 0 0">Webová časť appky sa aktualizuje sama z internetu (podpísané balíky, overuje sa podpis). Nič inštalovať netreba – nová verzia sa načíta pri ďalšom spustení alebo po ťuknutí na „Načítať“.</p>
+  </div>
+  <div class="card" id="aiCard">
+    <h3><span class="ic"><i data-i="key"></i></span>AI pre screenshoty a rozpory</h3>
+    <p class="muted" style="font-size:13px;margin:0 0 10px">Bez kľúča funguje všetko okrem čítania screenshotov a obsahovej analýzy. Kľúče sa ukladajú iba v tomto zariadení. Môžeš zadať viac poskytovateľov – keď jeden zlyhá alebo je preťažený, appka po opakovaní skúsi záložný model a potom ďalšiu AI v poradí.</p>
+    <div class="tg">Nastavujem<select id="prov"></select></div>
+    <div class="row" style="margin-top:10px"><input id="pkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="API kľúč" style="flex:1 1 220px"><button id="pshow" title="Zobraziť / skryť kľúč">👁</button></div>
+    <div class="row"><select id="pmodel" style="flex:1 1 220px"></select><button id="prefresh"><i data-i="refresh"></i>Obnoviť modely</button></div>
+    <div class="row"><input id="pmodelx" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Vlastný model (voliteľné, prebije výber)" style="flex:1 1 220px"></div>
+    <div id="pinfo" class="muted" style="font-size:12.5px;margin-top:8px"></div>
+    <div class="row" style="margin-top:10px"><button id="saveKey" class="primary"><i data-i="check"></i>Uložiť</button><button id="testKey"><i data-i="activity"></i>Otestovať</button></div>
+    <div id="keyState" class="muted" style="margin-top:8px;font-size:13px;white-space:pre-wrap"></div>
+    <h3 style="margin:18px 0 6px;font-size:14px">Poradie záložných AI</h3>
+    <p class="muted" style="font-size:12.5px;margin:0 0 6px">Použije sa prvá s kľúčom; ak zlyhá, ďalšia. Na screenshoty sa berú len AI s podporou obrázkov.</p>
+    <div id="provOrder"></div>
+    <p class="note" style="margin:12px 0 0"><b>Súkromie:</b> text rozhovoru aj screenshoty sa posielajú len AI, ktorej kľúč si zadal – a pri výpadku aj ďalšej v poradí. Bezplatná úroveň Gemini môže dáta použiť na zlepšovanie produktov Googlu; platené úrovne väčšinou nie. „Auto“ vyberá automaticky najlepší dostupný model podľa živého zoznamu poskytovateľa.</p>
+  </div>
+  <div class="card" id="phoneCard" style="display:none">
+    <h3><span class="ic"><i data-i="phone"></i></span>Telefón – čo ide a čo nie</h3>
+    <ul>
+      <li><b>Obraz hovoru:</b> analyzuje sa naživo (snímanie obrazovky). Najväčšia tvár je druhá osoba, malý náhľad si ty.</li>
+      <li><b>Kto hovorí:</b> určuje sa z pohybu úst na videu, pre teba aj pre druhú osobu. Z toho aj podiel reči a latencia odpovede po ⚑.</li>
+      <li><b>Zvuk a prepis počas WhatsApp hovoru:</b> Android bežným aplikáciám počas hovoru neposkytuje zvuk hovoru a väčšinou ani mikrofón. Aplikácia to po 15 s overí a v bubline ukáže, či zvuk má. Ak nie, analyzuje len obraz. Obsah rozhovoru vtedy ide vyhodnotiť len cez PC verziu (WhatsApp Desktop + zdieľanie obrazovky so zvukom).</li>
+      <li><b>Osobne (kamera):</b> obraz, prepis reči aj obsahová analýza fungujú. Pri zapnutom prepise sa nemeria výška hlasu, lebo mikrofón používa rozpoznávanie reči.</li>
+      <li><b>Video súbor:</b> obraz a hlas áno, prepis nie.</li>
+      <li><b>Textovky a screenshoty:</b> plná analýza. Screenshoty číta AI – stačí bezplatný Gemini kľúč.</li>
+      <li>Zariadenie s Androidom 14+ ti pri štarte ponúkne zdieľať „jednu aplikáciu“ – vyber WhatsApp.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3><span class="ic"><i data-i="eye"></i></span>Ako to funguje</h3>
+    <ol>
+      <li><b>Baseline (Ekman, „Brokaw hazard“).</b> Prvých N sekúnd sa meria, ako sa človek správa normálne: frekvencia žmurkania, výška hlasu, pohyby hlavy, mimika, množstvo detailov a „ja“ v reči. Všetko ďalej sa porovnáva s týmto normálom, nie s „priemerným človekom“.</li>
+      <li><b>Kanály.</b> Tvár: 52 svalových parametrov (MediaPipe blendshapes, približne FACS akčné jednotky). Z nich sa skladajú emócie a deteguje sa mikrovýraz – výraz, ktorý trvá 1/25 až 1/2 sekundy. Ďalej ruky, poloha hlavy, hlas (výška, pauzy, latencia odpovede) a reč (prepis a lingvistické znaky).</li>
+      <li><b>Váhy podľa dôkazov.</b> Každý signál má váhu podľa toho, čo o ňom hovorí výskum (najmä metaanalýza DePaulo et al. 2003). Populárne „Lie to Me“ znaky sa zaznamenajú, ale vážia málo alebo vôbec.</li>
+      <li><b>Zhluky.</b> Jeden signál nič neznamená. Ak sa do 4 sekúnd objavia ≥3 rôzne kanály, vznikne „zhluk“ – to je miesto, na ktoré sa oplatí vrátiť.</li>
+      <li><b>Kľúčové otázky.</b> Označ ⚑ hneď po položení dôležitej otázky. Vyhodnotenie porovná 12 s po každej otázke s normálom a zoradí otázky podľa reakcie. Je to princíp „kontrolnej otázky“ z polygrafu.</li>
+      <li><b>Obsah (najsilnejší kanál).</b> AI porovnáva výroky v čase a hľadá rozpory, zmeny príbehu, vyhýbanie sa a chýbajúce overiteľné detaily.</li>
+    </ol>
+  </div>
+  <div class="card"><h3><span class="ic"><i data-i="shield"></i></span>Signály a ich vedecká podpora</h3><div id="cueTable"></div></div>
+  <div class="card">
+    <h3><span class="ic"><i data-i="sparkles"></i></span>Taktiky, ktoré fungujú lepšie než čítanie tváre</h3>
+    <ul>
+      <li><b>Verifiability Approach (Vrij):</b> pýtaj sa na detaily, ktoré sa dajú overiť – kto ďalší tam bol, účtenka, správa, poloha. Klamári sa takýmto detailom vyhýbajú.</li>
+      <li><b>Spätné rozprávanie:</b> „Povedz mi to od konca.“ Zvyšuje kognitívnu záťaž; vymyslený príbeh sa rozpadá rýchlejšie.</li>
+      <li><b>Nečakané otázky:</b> priestorové a časové („Kde kto sedel?“, „Čo bolo hneď predtým?“). Na tie sa nedá pripraviť.</li>
+      <li><b>SUE – Strategic Use of Evidence:</b> neprezraď, čo vieš. Nechaj ho povedať celý príbeh a až potom ukáž fakt, ktorý mu odporuje.</li>
+      <li><b>Opakovanie v čase:</b> polož tú istú otázku inak formulovanú o 10 minút alebo o deň neskôr. Pravda býva v jadre stabilná, hoci v okrajových detailoch sa mení.</li>
+      <li><b>Ticho:</b> po odpovedi 3–5 sekúnd nehovor nič.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3><span class="ic" style="background:rgba(251,191,36,.14);color:var(--y)"><i data-i="alert"></i></span>Limity – prečítaj si</h3>
+    <ul>
+      <li>Ľudia odhalia klamstvo v ~54 % prípadov (Bond & DePaulo 2006). Žiadny behaviorálny signál nie je špecifický pre klamstvo.</li>
+      <li><b>Othellova chyba (Ekman):</b> nervózny pravdovravný človek, napríklad keď ho podozrievaš, vyzerá ako klamár. Vysoký index často znamená len „toto ho stresuje“.</li>
+      <li>Pri videohovore znižuje presnosť kompresia, nízke fps (mikrovýrazy pod ~70 ms nevidno), osvetlenie a uhol kamery.</li>
+      <li>Prepis reči posiela zvuk na servery Googlu. Analýza tváre, hlasu a rúk beží lokálne.</li>
+      <li>Nahrávanie a analýza iných ľudí: drž to len pre seba, nič nezdieľaj.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= PRÍRUČKA (v2.1) ================= -->
+<section id="tab-guide" hidden>
+  <h2 class="pt">Príručka</h2>
+  <p class="ps">Paul Ekman (FACS, mikrovýrazy), Lie to Me, Mentalista, výskum klamstva – čo platí, čo nie a čo z toho appka meria.</p>
+  <div class="disclaimer"><i data-i="alert"></i><div>Všetko nižšie sú <b>indikátory</b> emócie, stresu a kognitívnej záťaže – <b>nie dôkaz klamstva</b>. Ľudia aj prístroje odhalia klamstvo len o málo lepšie než náhoda (~54 %, Bond &amp; DePaulo 2006). Signál hovorí „tu sa niečo deje“, nie „klame“.</div></div>
+
+  <div class="card"><h3><span class="ic"><i data-i="target"></i></span>Zlaté pravidlá</h3>
+    <ol>
+      <li><b>Baseline (normál) najprv.</b> Každý žmurká, usmieva sa a gestikuluje inak. Appka meria odchýlku od <i>jeho</i> normálu z prvých 30–120 s neutrálneho rozhovoru (Ekman, Navarro, Mentalista – „najprv pozoruj, potom porovnávaj“).</li>
+      <li><b>Zhluky, nie jednotlivosti.</b> Jeden signál nič neznamená. Až 3+ kanály naraz (tvár + hlas + reč) do 4 s tvoria „hot spot“ (Lie to Me).</li>
+      <li><b>Kontext a čas.</b> Signál má význam, keď prišiel hneď po kľúčovej otázke (⚑). Preto označuj otázky.</li>
+      <li><b>Othellova chyba (Ekman).</b> Pravdovravný človek, ktorého podozrievaš, je nervózny a vyzerá ako klamár. Stres ≠ klamstvo.</li>
+      <li><b>Brokawovo riziko.</b> Niektorí ľudia sa správajú „podozrivo“ vždy – preto baseline.</li>
+      <li><b>Obsah je silnejší než tvár.</b> Najlepšie funguje overiteľnosť detailov (Vrij), konzistencia výpovede a fakty (SUE).</li>
+    </ol>
+  </div>
+
+  <div class="card"><h3><span class="ic"><i data-i="smile"></i></span>7 univerzálnych emócií (Ekman) a ich akčné jednotky</h3>
+    <table><tr><th>Emócia</th><th>FACS (AU)</th><th>Ako vyzerá</th><th>Appka počíta z</th></tr>
+      <tr><td><b>Radosť</b></td><td>AU6 + AU12</td><td>líca hore, „vrania stopa“ pri očiach, kútiky hore</td><td>cheekSquint + mouthSmile</td></tr>
+      <tr><td><b>Smútok</b></td><td>AU1 + AU4 + AU15</td><td>vnútorné konce obočia hore a k sebe, kútiky dole</td><td>browInnerUp + browDown + mouthFrown</td></tr>
+      <tr><td><b>Prekvapenie</b></td><td>AU1 + AU2 + AU5 + AU26</td><td>obočie hore, oči dokorán, ústa pootvorené; trvá &lt; 1 s</td><td>browInnerUp/OuterUp + eyeWide + jawOpen</td></tr>
+      <tr><td><b>Strach</b></td><td>AU1 + AU2 + AU4 + AU5 + AU20</td><td>obočie hore <i>a</i> k sebe, oči dokorán, pery napnuté do strán</td><td>+ browDown + mouthStretch</td></tr>
+      <tr><td><b>Hnev</b></td><td>AU4 + AU5 + AU7 + AU23</td><td>obočie dole a k sebe, upretý pohľad, stlačené pery</td><td>browDown + eyeSquint + mouthPress</td></tr>
+      <tr><td><b>Znechutenie</b></td><td>AU9 + AU10 (+AU15)</td><td>zvraštený nos, horná pera hore</td><td>noseSneer + mouthUpperUp</td></tr>
+      <tr><td><b>Pohŕdanie</b></td><td>AU12 + AU14 jednostranne</td><td>jeden kútik hore/dozadu – jediná asymetrická emócia</td><td>rozdiel ľavého a pravého mouthSmile/mouthDimple</td></tr>
+    </table>
+  </div>
+
+  <div class="card"><h3><span class="ic"><i data-i="clock"></i></span>Mikrovýrazy a časovanie výrazu</h3>
+    <ul>
+      <li><b>Mikrovýraz</b> trvá 1/25 – 1/2 s a je to „únik“ potláčanej emócie (Ekman &amp; Friesen 1969). V praxi sú zriedkavé aj u klamárov (Porter &amp; ten Brinke 2008). <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Makrovýraz</b> trvá 0,5 – 4 s. Spontánna emócia má plynulý nástup aj odznenie. <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Príliš dlhý výraz (&gt; 5 s)</b> – úsmev alebo „prekvapenie“ držané dlho býva hrané (Ekman, Telling Lies). <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Oneskorený nástup</b> – emócia prichádza až po slovách („Som nahnevaný!“ … a až potom zamračenie). Úprimný výraz prichádza so slovami alebo pred nimi. <b style="color:#34D399">✔ meria</b> (podľa pohybu úst)</li>
+      <li><b>Asymetria</b> – úmyselne vytvorené výrazy bývajú nesúmernejšie (Ekman, Hager &amp; Friesen 1981). <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Duchennov vs. sociálny úsmev</b> – AU12 bez AU6 (oči sa nesmejú) = sociálny/hraný. <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Maskujúci úsmev</b> – úsmev cez negatívnu emóciu (obočie dole, kútiky ťahajú dole). <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Limit:</b> pri videohovore (10–15 fps, kompresia) sa výrazy kratšie ako ~70–100 ms nedajú zachytiť. Appka pri nízkom fps mikrovýrazy nehlási.</li>
+    </ul>
+  </div>
+
+  <div class="card"><h3><span class="ic"><i data-i="list"></i></span>FACS akčné jednotky, ktoré appka odhaduje</h3>
+    <p class="muted" style="font-size:13px;margin:0 0 8px">MediaPipe dáva 52 „blendshapes“ (pohybov tváre). Väčšina zodpovedá akčným jednotkám FACS len približne.</p>
+    <table><tr><th>AU</th><th>Sval / pohyb</th><th>Blendshape</th></tr>
+      <tr><td>AU1</td><td>zdvihnutie vnútorného obočia</td><td>browInnerUp</td></tr>
+      <tr><td>AU2</td><td>zdvihnutie vonkajšieho obočia</td><td>browOuterUpL/R</td></tr>
+      <tr><td>AU4</td><td>stiahnutie obočia</td><td>browDownL/R</td></tr>
+      <tr><td>AU5</td><td>zdvihnutie horného viečka</td><td>eyeWideL/R</td></tr>
+      <tr><td>AU6</td><td>zdvihnutie líc (Duchenne)</td><td>cheekSquintL/R</td></tr>
+      <tr><td>AU7</td><td>napnutie viečok</td><td>eyeSquintL/R</td></tr>
+      <tr><td>AU9</td><td>zvraštenie nosa</td><td>noseSneerL/R</td></tr>
+      <tr><td>AU10</td><td>zdvihnutie hornej pery</td><td>mouthUpperUpL/R</td></tr>
+      <tr><td>AU12</td><td>ťah kútikov hore (úsmev)</td><td>mouthSmileL/R</td></tr>
+      <tr><td>AU14</td><td>jamka v kútiku (pohŕdanie)</td><td>mouthDimpleL/R</td></tr>
+      <tr><td>AU15</td><td>kútiky dole</td><td>mouthFrownL/R</td></tr>
+      <tr><td>AU17</td><td>zdvihnutie brady</td><td>mouthShrugLower</td></tr>
+      <tr><td>AU20</td><td>napnutie pier do strán</td><td>mouthStretchL/R</td></tr>
+      <tr><td>AU23/24</td><td>napnutie / stlačenie pier</td><td>mouthPressL/R</td></tr>
+      <tr><td>AU26</td><td>pokles sánky</td><td>jawOpen</td></tr>
+      <tr><td>AU28</td><td>vtiahnutie pier</td><td>mouthRollLower/Upper</td></tr>
+      <tr><td>AU43/45</td><td>zatvorenie oka / žmurknutie</td><td>eyeBlinkL/R</td></tr>
+    </table>
+  </div>
+
+  <div class="card"><h3><span class="ic"><i data-i="video"></i></span>Lie to Me (Cal Lightman) – čo z toho platí</h3>
+    <ul>
+      <li><b>Mikrovýrazy, „únik“ emócie</b> – reálne (Ekman bol poradca seriálu), ale zriedkavé. <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Duping delight</b> – záblesk úsmevu po otázke. <b style="color:#34D399">✔ meria</b> Väčšinou nervozita.</li>
+      <li><b>Pohŕdanie (jednostranný kútik)</b> <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Asymetrický / hraný výraz, zlé časovanie</b> <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Jednostranné pokrčenie pliec</b> – ramená model tváre nevidí. <b style="color:#FBBF24">◐ čiastočne</b> – appka meria mimické „neviem“ (AU17 + obočie).</li>
+      <li><b>Dotyk nosa / tváre, zakrývanie úst</b> – upokojujúce gestá, slabo podložené. <b style="color:#34D399">✔ meria</b> (sledovanie rúk)</li>
+      <li><b>Blokovanie očí</b> (zavretie očí, ruka na očiach) <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Nesúlad slov a gest</b> („áno“ + krútenie hlavou) – emblematické skĺznutie. <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Zamrznutie, odklon tela dozadu</b> <b style="color:#34D399">✔ meria</b> (hlava / veľkosť tváre)</li>
+      <li><b>„Hot spots“</b> – miesta, kde sa signály zhlukujú. <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Pot, začervenanie, pulz na krku, rozšírené zreničky</b> <b style="color:#F43F5E">✖ nemeria</b></li>
+    </ul>
+  </div>
+
+  <div class="card"><h3><span class="ic"><i data-i="eye"></i></span>Mentalista (Patrick Jane) – čítanie ľudí</h3>
+    <ul>
+      <li><b>Baseline a odchýlka</b> – základ všetkého. <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Smer pohľadu („prístup k pamäti“ vs. „vymýšľanie“, NLP)</b> – vyvrátené (Wiseman 2012). Appka to len zaznamená, nezapočíta.</li>
+      <li><b>Žmurkanie</b> – pri vymýšľaní klesne, potom prudko stúpne (Leal &amp; Vrij 2008). <b style="color:#34D399">✔ meria</b> (nárast aj potlačenie)</li>
+      <li><b>Odvrátenie pohľadu</b> – populárne, výskum nepotvrdil (d≈0,01). <b style="color:#34D399">✔ meria</b>, váha minimálna</li>
+      <li><b>Náklon hlavy</b> – záujem/pohoda (informatívne). <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Zamrznutie</b> – reakcia „freeze“ pri ohrození. <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Stlačené pery</b> – zadržiavanie. <b style="color:#34D399">✔ meria</b></li>
+      <li><b>Olizovanie pier</b> – jazyk model nesleduje. <b style="color:#F43F5E">✖ nemeria</b> (meria sa len vtiahnutie pier)</li>
+      <li><b>Prehĺtanie</b> – krk nie je v modeli tváre. <b style="color:#F43F5E">✖ nemeria</b></li>
+      <li><b>Zmena hlasu (výška, pauzy)</b> <b style="color:#FBBF24">◐ čiastočne</b> – len keď má appka zvuk (kamera bez prepisu, video súbor, PC).</li>
+      <li><b>Cold reading</b> (Barnumove výroky, „rybárske“ otázky) – technika ovplyvňovania, nie detekcie klamstva. Appka ju nepoužíva.</li>
+    </ul>
+  </div>
+
+  <div class="card"><h3><span class="ic"><i data-i="msg"></i></span>Reč a obsah (najsilnejšie signály)</h3>
+    <ul>
+      <li><b>Málo overiteľných detailov</b> (Vrij – Verifiability Approach) – najsilnejší známy signál.</li>
+      <li><b>Neistota, vyhýbanie sa, odpoveď otázkou</b> (DePaulo 2003) – hodnotí sa voči jeho normálu.</li>
+      <li><b>„Úprimne, prisahám“</b> – presviedčanie namiesto faktov (Hauch 2015).</li>
+      <li><b>Odstup – málo „ja“</b> (Pennebaker).</li>
+      <li><b>Rozpory v čase</b> – AI porovnáva staršie a novšie výroky.</li>
+    </ul>
+  </div>
+
+  <div class="card"><h3><span class="ic" style="background:rgba(251,191,36,.14);color:var(--y)"><i data-i="alert"></i></span>Čo appka nevie a etika</h3>
+    <ul>
+      <li>Telo pod tvárou (ramená, nohy, postoj), pot, dych, pulz, zreničky, prehĺtanie, olizovanie pier – nemeria.</li>
+      <li>Režim <b>WhatsApp hovor</b> (bublina) beží v natívnom module a používa pôvodnú sadu signálov; nové detektory (pohŕdanie, asymetria, dlhý/oneskorený výraz, blokovanie očí…) fungujú v režimoch Kamera, Obrazovka a Video súbor.</li>
+      <li>Okuliare, zlé svetlo, natočená hlava a nízke fps znižujú spoľahlivosť – appka ju ukazuje pri ukazovateli.</li>
+      <li>Analýza iných ľudí bez ich vedomia môže byť neetická aj protiprávna. Výsledky nepoužívaj ako dôkaz ani na obvinenie.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<div id="aiToast"></div>
+<div id="otaBanner"><span id="otaBannerTxt"></span><button id="otaBannerBtn">Načítať</button></div>
+<nav>
+  <button data-tab="live" class="on"><i data-i="activity"></i>Analýza</button>
+  <button data-tab="text"><i data-i="msg"></i>Správy</button>
+  <button data-tab="report"><i data-i="chart"></i>Vyhodnotenie</button>
+  <button data-tab="guide"><i data-i="eye"></i>Príručka</button>
+  <button data-tab="method"><i data-i="sliders"></i>Nastavenia</button>
+</nav>
+
+<script>
+'use strict';
+/* =====================================================================
+   KONFIGURÁCIA SIGNÁLOV
+   w = váha v indexe (podľa sily dôkazov), cool = min. odstup rovnakých udalostí (s)
+   ===================================================================== */
+const GROUPS = {
+  tvar:{label:'Tvár',color:'#F472B6',icon:'smile'}, usmev:{label:'Úsmev',color:'#FBBF24',icon:'smile'}, pery:{label:'Pery',color:'#FB923C',icon:'lips'},
+  oci:{label:'Oči',color:'#60A5FA',icon:'eye'}, hlava:{label:'Hlava',color:'#A78BFA',icon:'user'}, ruky:{label:'Ruky',color:'#34D399',icon:'hand'},
+  hlas:{label:'Hlas',color:'#22D3EE',icon:'wave'}, rec:{label:'Reč',color:'#F87171',icon:'msg'}, zhluk:{label:'Zhluk',color:'#E2E8F0',icon:'zap'}
+};
+const CUES = {
+  /* ---- TVÁR (Ekman, FACS) ---- */
+  micro:      {g:'tvar', w:.35,cool:1, label:'Mikrovýraz', ev:'slabé', src:'Ekman & Friesen 1969; Porter & ten Brinke 2008 – mikrovýrazy sú zriedkavé u klamárov aj pravdovravných',
+               ex:'Záblesk emócie trvajúci 1/25–1/2 s. Podľa Ekmana „únik“ emócie, ktorú sa človek snaží skryť.'},
+  macro:      {g:'tvar', w:.12,cool:3, label:'Negatívna emócia (dlhšia)', ev:'slabé', src:'Ekman – „únik“ emócie',
+               ex:'Negatívna emócia 0,5–5 s. Ukazuje, že ho niečo zaťažuje – nie prečo.'},
+  contempt:   {g:'tvar', w:.2, cool:6, label:'Pohŕdanie (jednostranný kútik, AU12/AU14)', ev:'slabé (emócia, nie klamstvo)', src:'Ekman & Friesen 1986; Matsumoto 2005',
+               ex:'Jeden kútik hore/dozadu. Jediná asymetrická univerzálna emócia – pocit nadradenosti alebo pohŕdania.'},
+  asym:       {g:'tvar', w:.15,cool:5, label:'Asymetrický výraz', ev:'slabé', src:'Ekman, Hager & Friesen 1981 – úmyselné výrazy sú asymetrickejšie',
+               ex:'Jedna strana tváre (obočie, nos, oko) robí výrazne viac. Hrané výrazy bývajú nesúmernejšie než spontánne.'},
+  long_expr:  {g:'tvar', w:.12,cool:10,label:'Výraz trvá > 5 s', ev:'slabé', src:'Ekman 1985/2009 – Telling Lies (trvanie výrazu)',
+               ex:'Spontánne emócie trvajú zvyčajne 0,5–4 s. Dlho držaný výraz (aj úsmev) býva hraný alebo „nasadený“.'},
+  late_expr:  {g:'tvar', w:.15,cool:6, label:'Výraz až po slovách (oneskorený nástup)', ev:'slabé / Lie to Me', src:'Ekman – časovanie výrazu voči reči; Lie to Me',
+               ex:'Emócia sa objavila až po dohovorení vety. Pri úprimnej emócii prichádza výraz spolu so slovami alebo pred nimi.'},
+  shrug_face: {g:'tvar', w:.1, cool:6, label:'Mimické „neviem“ (AU17 + obočie)', ev:'slabé', src:'Ekman – emblematické skĺznutie; Lie to Me (pokrčenie)',
+               ex:'Brada hore a zdvihnuté obočie = „neviem / nie som si istý“. Ak pritom tvrdí istotu, slová a tvár nesedia.'},
+  /* ---- ÚSMEV ---- */
+  smile_fake: {g:'usmev',w:.2, cool:5, label:'Nepravý úsmev (AU12 bez AU6)', ev:'slabé', src:'Duchennov úsmev; Ekman, Davidson & Friesen 1990',
+               ex:'Kútiky hore, ale líca a oči sa nezapoja. Sociálny alebo hraný úsmev (nie Duchennov).'},
+  duping:     {g:'usmev',w:.3, cool:8, label:'Záblesk úsmevu po otázke („duping delight“)', ev:'slabé / Lie to Me', src:'Ekman 1985',
+               ex:'Krátky úsmev tesne po kľúčovej otázke – „radosť z oklamania“. Častejšie je to však nervozita alebo trápnosť.'},
+  mask_smile: {g:'usmev',w:.25,cool:6, label:'Maskujúci úsmev', ev:'slabé', src:'Ekman & Friesen 1982 – falošné a maskujúce úsmevy',
+               ex:'Úsmev spolu so stiahnutým obočím (AU4) alebo kútikmi dole (AU15). Úsmev môže prekrývať negatívnu emóciu.'},
+  /* ---- PERY ---- */
+  lips:       {g:'pery', w:.35,cool:3, label:'Stlačenie / vtiahnutie pier (AU23/24/28)', ev:'mierne', src:'DePaulo et al. 2003 (d≈0,16); Navarro 2008',
+               ex:'Pery stlačené alebo vtiahnuté mimo reči – zadržiavanie, potláčanie reakcie, „nechce to povedať“.'},
+  /* ---- OČI ---- */
+  blink:      {g:'oci',  w:.2, cool:6, label:'Zvýšené žmurkanie', ev:'slabé', src:'DePaulo 2003: nevýznamné; Leal & Vrij 2008: potlačenie a následný nárast',
+               ex:'Žmurká viac než vo svojom normále – stres alebo kognitívna záťaž (často po vymýšľaní).'},
+  blink_supp: {g:'oci',  w:.15,cool:10,label:'Potlačené žmurkanie', ev:'slabé–mierne', src:'Leal & Vrij 2008 – pri klamaní žmurkanie klesá, potom prudko stúpne',
+               ex:'Žmurká výrazne menej než normálne – sústredenie, kontrola sa. Po ňom často príde nárast žmurkania.'},
+  eye_block:  {g:'oci',  w:.15,cool:5, label:'Blokovanie očí (zatvorené 0,5–4 s)', ev:'slabé', src:'Navarro 2008; Lie to Me',
+               ex:'Oči zavreté dlhšie než žmurknutie – nevôľa voči tomu, čo počuje alebo hovorí.'},
+  gaze:       {g:'oci',  w:.08,cool:5, label:'Odvrátenie pohľadu / hlavy', ev:'mýtus', src:'DePaulo 2003: d≈0,01 – nepodložené',
+               ex:'Pozerá mimo partnera > 1,2 s. Populárny znak klamstva, výskum ho nepotvrdil (často len premýšľa).'},
+  nlp_eye:    {g:'oci',  w:0,  cool:5, label:'Pohľad hore do strany (NLP)', ev:'mýtus – iba zaznamenané', src:'Wiseman et al. 2012 – vyvrátené',
+               ex:'„Prístup k pamäti vs. konštrukcia“ (Mentalista, NLP). Teória je vyvrátená – iba informatívne.'},
+  /* ---- HLAVA ---- */
+  freeze:     {g:'hlava',w:.25,cool:8, label:'Zamrznutie hlavy', ev:'slabé–mierne', src:'Menej ilustrátorov (DePaulo 2003); Navarro – freeze',
+               ex:'Hlava takmer nehybná oproti normálu – „zamrznutie“ pri strese, menej gest pri kognitívnej záťaži.'},
+  withdraw:   {g:'hlava',w:.15,cool:6, label:'Odklon dozadu (únik)', ev:'slabé', src:'Navarro 2008 – distancovanie',
+               ex:'Tvár sa rýchlo vzdialila od kamery – telo si od témy berie odstup.'},
+  head_tilt:  {g:'hlava',w:0,  cool:10,label:'Náklon hlavy', ev:'informatívne', src:'Navarro 2008',
+               ex:'Hlava naklonená do strany > 1,5 s – zvyčajne záujem alebo pohoda, nie klamstvo.'},
+  incongruent:{g:'hlava',w:.6, cool:4, label:'Nesúlad slov a hlavy', ev:'slabé (logicky silné)', src:'Ekman – „emblematic slip“; Lie to Me',
+               ex:'Povie „áno“ a krúti hlavou (alebo „nie“ a prikyvuje). Telo hovorí niečo iné než slová.'},
+  /* ---- RUKY ---- */
+  hand_face:  {g:'ruky', w:.12,cool:4, label:'Ruka pri tvári / nose', ev:'mýtus / slabé', src:'populárne (Navarro, Lie to Me); výskum nepodporuje',
+               ex:'Dotyk tváre alebo nosa – upokojujúce gesto pri strese, nie dôkaz klamstva.'},
+  mouth_cover:{g:'ruky', w:.15,cool:4, label:'Zakrývanie úst', ev:'slabé', src:'populárne; slabá podpora',
+               ex:'Ruka pred ústami – akoby „zadržiaval slová“.'},
+  eye_cover:  {g:'ruky', w:.12,cool:5, label:'Ruka pri očiach (blokovanie)', ev:'slabé', src:'Navarro 2008 – eye blocking',
+               ex:'Ruka zakrýva alebo trie oči – nechce vidieť / byť videný.'},
+  /* ---- HLAS ---- */
+  pitch:      {g:'hlas', w:.5, cool:4, label:'Vyššia výška hlasu', ev:'mierne', src:'DePaulo 2003 (d≈0,21)',
+               ex:'Hlas je vyšší než jeho normál – napätie hlasiviek pri strese.'},
+  pause:      {g:'hlas', w:.2, cool:4, label:'Dlhá pauza', ev:'zmiešané', src:'Vrij 2008 – závisí od typu klamstva',
+               ex:'Ticho 1,8–8 s uprostred rozprávania – premýšľanie, vymýšľanie alebo len hľadanie slov.'},
+  /* ---- REČ ---- */
+  qualifier:  {g:'rec',  w:.35,cool:2, label:'Zosilňovač dôveryhodnosti („úprimne“, „prisahám“)', ev:'slabé–mierne', src:'Hauch et al. 2015',
+               ex:'Presviedča o vlastnej úprimnosti namiesto faktov.'},
+  hedge:      {g:'rec',  w:.5, cool:2, label:'Neistota / vyhýbavé formulácie', ev:'mierne', src:'DePaulo 2003 – verbálna a vokálna neistota (d≈0,30)',
+               ex:'„Asi, myslím, nepamätám si“ častejšie než v jeho normále.'},
+  deflect:    {g:'rec',  w:.5, cool:2, label:'Odpoveď otázkou / odklon', ev:'mierne', src:'DePaulo 2003 – menej priame odpovede',
+               ex:'Namiesto odpovede protiotázka alebo zmena témy.'},
+  denial:     {g:'rec',  w:.3, cool:3, label:'Absolútne / formálne popretie', ev:'slabé', src:'Lie to Me; slabá podpora',
+               ex:'„Nikdy by som…, nič som neurobil“ – formálne, absolútne popretie bez detailov.'},
+  filler:     {g:'rec',  w:.2, cool:3, label:'Výplňové slová (ehm, eee)', ev:'zmiešané', src:'Sporer & Schwandt 2006',
+               ex:'Viac „ehm, eee, proste“ než normálne – kognitívna záťaž.'},
+  low_detail: {g:'rec',  w:.7, cool:2, label:'Málo konkrétnych / overiteľných detailov', ev:'najsilnejšie z dostupných', src:'Vrij – Verifiability Approach; DePaulo 2003 (d≈−0,30)',
+               ex:'Chýbajú mená, časy, miesta, ktoré by sa dali overiť. Najsilnejší známy signál.'},
+  distancing: {g:'rec',  w:.35,cool:3, label:'Odstup – málo „ja“', ev:'slabé–mierne', src:'Newman, Pennebaker et al. 2003',
+               ex:'Rozpráva o sebe neosobne, málo „ja“ oproti normálu.'},
+  overexplain:{g:'rec',  w:.25,cool:3, label:'Prehnane dlhé vysvetľovanie', ev:'slabé', src:'populárne; zmiešané',
+               ex:'Odpoveď je oveľa dlhšia než zvyčajne – presviedčanie.'},
+  late_reply: {g:'rec',  w:.3, cool:3, label:'Neobvykle oneskorená odpoveď na otázku', ev:'slabé', src:'kontextové',
+               ex:'Na otázku odpovedal oveľa neskôr než bežne.'},
+  ai_contra:  {g:'rec',  w:.6, cool:30,label:'AI: rozpor / zmena príbehu', ev:'silnejšie (obsahová konzistencia)', src:'Vrij; Granhag – konzistencia výpovedí',
+               ex:'Nová verzia príbehu odporuje staršej. Overiť faktami.'},
+  cluster:    {g:'zhluk',w:.6, cool:6, label:'Zhluk ≥3 rôznych kanálov', ev:'princíp', src:'Ekman, Navarro – jeden signál nič neznamená',
+               ex:'Do 4 s sa objavili signály z 3+ kanálov – „hot spot“, k téme sa oplatí vrátiť.'}
+};
+
+/* =====================================================================
+   LEXIKÓNY (bez diakritiky, malé písmená)
+   ===================================================================== */
+const LEX = {
+  qualifier:['uprimne','uprimne povedane','na rovinu','prisaham','prisahat','ver mi','verte mi','ver mi to','na moju dusu','pri bohu','opravdu','vazne','naozaj naozaj','fakt fakt','absolutne','uplne urcite','honestly','to be honest','trust me','i swear','believe me','frankly','swear to god','na mou dusi'],
+  hedge:['asi','mozno','mozna','myslim','myslim si','neviem','nevim','nepamatam','nepamatam si','nepamatuju','nevybavujem','nevzpominam','akoby','jakoby','nejako','nejak','zrejme','pravdepodobne','pokial viem','pokud vim','ak sa nemylim','pokud se nepletu','tusim','nevim presne','neviem presne','maybe','perhaps','i think','i guess','i dont know','i dont remember','i dont recall','kind of','sort of','probably','possibly','as far as i know','i believe'],
+  deflect:['preco by som','proc bych','preco sa pytas','proc se ptas','co tym myslis','co tim myslis','ako to myslis','jak to myslis','to je smiesne','to je smesne','naco to','ty si tiez','ty taky','ty tiez','obvinujes ma','obvinujes me','ako mozes','jak muzes','nechcem o tom hovorit','nechci o tom mluvit','to nie je dolezite','to neni dulezite','to je jedno','preco to riesis','proc to resis','why would i','why are you asking','what do you mean','are you accusing','why does it matter','whatever','it doesnt matter','you always'],
+  denial:['nikdy by som','nikdy bych','ja som nic','nic som neurobil','nic som nespravila','nic som neurobila','nic jsem neudelal','nic jsem neudelala','nespravil som to','neurobil som to','neurobila som to','neudelal jsem to','neudelala jsem to','i did not','i would never','i never did','i didnt do','absolutne nie','urcite nie','vobec nie','vubec ne'],
+  filler:['ehm','eh','eee','ee','hmm','hm','ehh','um','uh','uhm','akoze','jakoze','proste','vlastne','like'],
+  yes:['ano','jo','hej','jasne','samozrejme','iste','urcite','presne','suhlasim','souhlasim','yes','yeah','yep','sure','definitely'],
+  noSK:['nie','ne','nikdy','vobec','vubec','nope','never'],
+  noEN:['no','nope','never','not at all'],
+  fp:['ja','mna','mne','mi','ma','moj','moja','moje','mojho','mojej','mojom','som','sme','bol som','bola som','jsem','jsme','byl jsem','byla jsem','me','muj','moji','i','me','my','mine','myself','im','ive','id','ill'],
+  time:['hodin','hodine','hodiny','hod','rano','vecer','poobede','odpoludnia','obed','polnoc','pondelok','utorok','streda','stredu','stvrtok','piatok','sobota','sobotu','nedela','nedelu','pondeli','utery','ctvrtek','patek','nedele','vcera','predvcerom','dnes','minuly','minulu','monday','tuesday','wednesday','thursday','friday','saturday','sunday','yesterday','tonight','oclock','am','pm','minut','minuty','minutes','januar','februar','marec','april','maj','jun','jul','august','september','oktober','november','december'],
+  place:['u','v','vo','na','pri','pred','za','oproti','vedla','vedle','at','in','near','behind'],
+  who:['s','so','spolu','s nim','s nou','s nimi','kamarat','kamaratka','kolega','kolegyna','brat','sestra','mama','otec','with']
+};
+const STOP_CAP = new Set(['Ja','Ale','A','Tak','No','To','Ty','On','Ona','My','Vy','Oni','I','The','And','But','So','Ano','Nie','Ne','Hej','Jo','Ok','Okej']);
+
+function norm(s){
+  return ' '+String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')
+    .replace(/[^a-z0-9\s']/g,' ').replace(/'/g,'').replace(/\s+/g,' ').trim()+' ';
+}
+function findPhrases(t, list){
+  const hits=[];
+  for(const p of list){
+    const needle=' '+p+' '; let i=t.indexOf(needle);
+    while(i!==-1){ hits.push(p); i=t.indexOf(needle,i+needle.length-1); }
+  }
+  return hits;
+}
+/* Lingvistické znaky jedného výroku/správy */
+function analyzeText(raw, lang){
+  const t=norm(raw);
+  const words=t.trim()? t.trim().split(' ').length : 0;
+  const en=(lang||'').startsWith('en');
+  const f={raw, words,
+    qualifier:findPhrases(t,LEX.qualifier), hedge:findPhrases(t,LEX.hedge), deflect:findPhrases(t,LEX.deflect),
+    denial:findPhrases(t,LEX.denial), filler:findPhrases(t,LEX.filler),
+    yes:findPhrases(t,LEX.yes), no:findPhrases(t,en?LEX.noEN:LEX.noSK),
+    fp:findPhrases(t,LEX.fp).length};
+  // detaily: čísla, časové výrazy, mená (veľké písmená v strede vety), väzby s kým/kde
+  const nums=(t.match(/ \d+/g)||[]).length;
+  const times=findPhrases(t,LEX.time).length;
+  const caps=(String(raw).match(/(?<=[^.!?\s]\s+)[A-ZÁČĎÉÍĹĽŇÓÔŔŠŤÚÝŽ][a-záäčďéíĺľňóôŕšťúýžěřů]+/g)||[]).filter(w=>!STOP_CAP.has(w)).length;
+  const who=findPhrases(t,LEX.who).length;
+  f.detail=nums+times+caps+Math.min(who,2);
+  f.detailRate=words? 100*f.detail/words : 0;
+  f.fpRate=words? 100*f.fp/words : 0;
+  f.isQuestion=/\?\s*$/.test(String(raw).trim());
+  return f;
+}
+
+/* =====================================================================
+   POMOCNÉ
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const APP=!!window.Android;
+/* ---------- ikony ---------- */
+const IP={
+ activity:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+ msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+ chart:'<path d="M3 3v18h18"/><path d="M7 15l4-4 4 4 5-6"/>',
+ sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+ play:'<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/>',
+ stop:'<rect x="5" y="5" width="14" height="14" rx="3"/>',
+ flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+ refresh:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+ phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+ video:'<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
+ monitor:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+ film:'<rect x="2" y="2" width="20" height="20" rx="2.2"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/>',
+ image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
+ sparkles:'<path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/><path d="M19 3v4M17 5h4"/>',
+ download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+ eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+ mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ smile:'<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
+ lips:'<path d="M2 12c3-4 6.5-5 10-3 3.5-2 7-1 10 3-3 4-6.5 5.5-10 5.5S5 16 2 12z"/><path d="M2 12h20"/>',
+ hand:'<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8a8 8 0 0 0 16 0v-3a2 2 0 0 0-4 0"/>',
+ wave:'<path d="M2 12h2M6 8v8M10 4v16M14 7v10M18 10v4M22 12h0"/>',
+ zap:'<path d="M13 2L3 14h9l-1 8 10-12h-9z"/>',
+ clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+ shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+ key:'<circle cx="7.5" cy="15.5" r="5.5"/><path d="M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
+ target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+ check:'<path d="M20 6L9 17l-5-5"/>',
+ alert:'<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',
+ scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12s2-4 5-4 5 4 5 4-2 4-5 4-5-4-5-4z"/><circle cx="12" cy="12" r="1"/>',
+ info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+ users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>'
+};
+const icon=(n,f)=>`<svg class="i${f?' f':''}" viewBox="0 0 24 24">${IP[n]||IP.info}</svg>`;
+document.querySelectorAll('i[data-i]').forEach(e=>{ e.outerHTML=icon(e.dataset.i,e.dataset.f); });
+function svgRing(v,size,stroke,color){ const r=(size-stroke)/2,c=2*Math.PI*r,d=Math.max(0,Math.min(1,v/100))*c;
+  return `<svg viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="rgba(148,163,184,.14)" stroke-width="${stroke}" fill="none"/><circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="${color}" stroke-width="${stroke}" fill="none" stroke-linecap="round" stroke-dasharray="${d.toFixed(1)} ${c.toFixed(1)}"/></svg>`; }
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=Math.floor(t%60);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');};
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const median=a=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);const m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2;};
+const sd=a=>{if(a.length<2)return 0;const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)));};
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+function store(k,v){try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null;}}
+function levelOf(v){ return v<25?{t:'pokojné',c:'#34D399'}: v<50?{t:'mierne zvýšené',c:'#FBBF24'}: v<70?{t:'zvýšené',c:'#FB923C'}:{t:'vysoké',c:'#F43F5E'}; }
+
+/* tabs */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['live','text','report','guide','method'].forEach(id=>$('#tab-'+id).hidden=(id!==b.dataset.tab));
+  window.scrollTo(0,0);
+  if(b.dataset.tab==='live') drawTimeline();
+});
+function showTab(id){ document.querySelector(`nav button[data-tab="${id}"]`).click(); }
+
+/* =====================================================================
+   STAV RELÁCIE
+   ===================================================================== */
+let vid=$('#vid'); const ov=$('#ov'), octx=ov.getContext('2d');
+let S=null; let MODELS={face:null,hand:null};
+function newSession(mode){
+  return {mode, running:true, t0:performance.now(), events:[], markers:[], transcript:[], series:[], lastEv:{},
+    baseStart:0, baseEnd:+$('#baseDur').value, baseReady:false, B:{},
+    idx:0, frame:0, lastSec:-1, blinks:[], eyeClosed:false, head:[], headMot:[], emo:{}, smileOn:null,
+    lipsSince:null, gazeSince:null, nlpSince:null, handSince:null, mouthSince:null, lastShake:-99, lastNod:-99,
+    faceBox:null, faceSeen:0, faceMissing:0, pitchWin:[], pitchSeries:[], pitchHigh:0, noise:null, silenceStart:null,
+    spoke:false, pendingLat:null, streams:[], timers:[], rec:null, recRestarts:[], aiLastIdx:0, aiBusy:false,
+    started:new Date(), source:mode,
+    /* v2.1 */ lastProcAt:0, minGap:33, procMs:0, frameDt:0, lastFaceT:-1, prevFaceT:null, lastFaceSeenT:-99, totalFrames:0, lastHandT:-99, errCount:0,
+    sm:{}, eyeOpen:null, blinkStart:null, headRef:null, headSpeed:0, mouthHist:[], lastMouthMoveT:-99, talking:false, talkTime:0, talkStartT:null, talkEndT:null, lastTalkLen:0,
+    sizeHist:[], visHist:[], conf:0, confSeries:[], baseRate:0, hasAudio:false, hasSpeech:false};
+}
+function now(){ if(!S) return 0; return S.mode==='file'? vid.currentTime : (performance.now()-S.t0)/1000; }
+
+/* baseline signály */
+function sig(name,v,t,floor){
+  const b=S.B[name]||(S.B[name]={vals:[],mean:null,sd:null,floor:floor||1e-3});
+  if(!S.baseReady && t>=S.baseStart && t<S.baseEnd) b.vals.push(v);
+  if(b.mean==null) return null;
+  return (v-b.mean)/Math.max(b.sd,b.floor);
+}
+function finalizeBase(){
+  for(const k in S.B){ const b=S.B[k]; if(b.vals.length>=5){ b.mean=avg(b.vals); b.sd=sd(b.vals); } b.vals=[]; }
+  // v2.1: koľko signálov má tento človek „normálne“ (počas kalibrácie) – polovica sa odčíta z indexu
+  const bl=Math.max(10,(Math.min(now(),S.baseEnd)-S.baseStart));
+  S.baseRate=S.events.filter(e=>e.base&&CUES[e.type]).reduce((a,e)=>a+CUES[e.type].w*e.s,0)/bl;
+  if(S.B.headYaw&&S.B.headYaw.mean!=null) S.headRef={yaw:S.B.headYaw.mean,pitch:S.B.headPitch&&S.B.headPitch.mean!=null?S.B.headPitch.mean:0,roll:S.B.headRoll&&S.B.headRoll.mean!=null?S.B.headRoll.mean:0};
+  S.baseReady=true;
+  sysFeed('✅ Baseline hotová – odteraz sa porovnáva s normálom tohto človeka.');
+}
+function recalibrate(){
+  const t=now(); S.baseStart=t; S.baseEnd=t+ +$('#baseDur').value; S.baseReady=false;
+  for(const k in S.B) S.B[k].vals=[];
+  sysFeed('↺ Kalibrujem baseline nanovo ('+$('#baseDur').value+' s). Hovor o neutrálnych veciach.');
+}
+
+/* udalosti */
+function addEvent(type,strength,t,detail){
+  const c=CUES[type]; if(!c) return;
+  const last=S.lastEv[type]; if(last!=null && Math.abs(t-last)<(c.cool||2)) return;
+  S.lastEv[type]=t;
+  const inBase=!S.baseReady && t>=S.baseStart && t<S.baseEnd;
+  const ev={type,t,s:+clamp(strength,0.05,1).toFixed(2),detail:detail||'',base:inBase};
+  S.events.push(ev); feedEvent(ev); updateTactic(ev);
+}
+function feedEvent(ev){
+  const c=CUES[ev.type], g=GROUPS[c.g];
+  const d=document.createElement('div'); d.className='fi';
+  d.innerHTML=`<span class="dt" style="background:${g.color}22;color:${g.color}">${icon(g.icon)}</span><div><b>${esc(c.label)}</b>${ev.detail?`<span class="d">${esc(ev.detail)}</span>`:''}${ev.base?'<span class="d">počas kalibrácie</span>':''}${c.w===0?'<span class="d">mýtus / informatívne – nezapočítava sa</span>':''}${c.ex?'<span class="d" style="opacity:.75">'+esc(c.ex)+' <i>('+esc(c.src.split(/[;–]/)[0].trim())+')</i></span>':''}</div><span class="tm">${fmt(ev.t)}</span>`;
+  const f=$('#feed'); f.prepend(d); while(f.children.length>80) f.lastChild.remove();
+}
+function sysFeed(msg){ const d=document.createElement('div'); d.className='fi sys'; d.innerHTML=`<span class="dt" style="background:rgba(110,139,255,.14);color:#6E8BFF">${icon('info')}</span><div>${esc(msg)}</div><span class="tm">${fmt(now())}</span>`; $('#feed').prepend(d); }
+
+/* =====================================================================
+   MODELY (MediaPipe – načítané z CDN pri prvom štarte)
+   ===================================================================== */
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+/* v2.1: MediaPipe WASM a modely sú pribalené v APK (assets/mp, assets/face_landmarker.task) – rýchlejší štart, funguje aj bez internetu.
+   Ak lokálne súbory nie sú (napr. index.html otvorený v prehliadači), použije sa CDN. */
+const LOCAL_BASE=/^https?:$/.test(location.protocol)? new URL('./',location.href).href : null;
+const MP_LOCAL=LOCAL_BASE&&LOCAL_BASE+'mp';
+const FACE_LOCAL=LOCAL_BASE&&LOCAL_BASE+'face_landmarker.task';
+const HAND_LOCAL=LOCAL_BASE&&LOCAL_BASE+'mp/hand_landmarker.task';
+let MPLIB=null, MPFS=null, MPLOCAL=false, HAND_LOADING=null;
+const FACE_MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const HAND_MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+async function mpInit(local){
+  const base=local?MP_LOCAL:MP;
+  MPLIB=await import(base+'/vision_bundle.mjs');
+  MPFS=await MPLIB.FilesetResolver.forVisionTasks(base+'/wasm');
+  MPLOCAL=local;
+}
+async function withDelegate(fn){ try{ return await fn('GPU'); }catch(e){ return await fn('CPU'); } }
+async function loadModels(){
+  if(MODELS.face) return;
+  if(window.__mockModels){ MODELS=window.__mockModels; return; }
+  status('Načítavam model tváre…');
+  const mkFace=(model)=>withDelegate(delegate=>MPLIB.FaceLandmarker.createFromOptions(MPFS,{baseOptions:{modelAssetPath:model,delegate},
+    outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true,runningMode:'VIDEO',numFaces:2}));
+  let ok=false;
+  if(MP_LOCAL){ try{ await mpInit(true); MODELS.face=await mkFace(FACE_LOCAL); ok=true; }catch(e){ console.warn('Lokálny MediaPipe zlyhal, skúšam CDN',e); } }
+  if(!ok){ status('Načítavam model tváre z internetu (~10 MB)…'); await mpInit(false); MODELS.face=await mkFace(FACE_MODEL); }
+  loadHands(); // ruky sa načítajú na pozadí – analýza tváre začne hneď
+}
+function loadHands(){
+  if(MODELS.hand||HAND_LOADING||!MPLIB||!$('#hands').checked) return HAND_LOADING;
+  const mk=(model)=>withDelegate(delegate=>MPLIB.HandLandmarker.createFromOptions(MPFS,{baseOptions:{modelAssetPath:model,delegate},runningMode:'VIDEO',numHands:2}));
+  HAND_LOADING=(async()=>{
+    try{ MODELS.hand=await mk(MPLOCAL?HAND_LOCAL:HAND_MODEL); }
+    catch(e){ try{ MODELS.hand=await mk(HAND_MODEL); }catch(e2){ MODELS.hand=null; console.warn('Model rúk sa nenačítal',e2); } }
+    HAND_LOADING=null;
+  })();
+  return HAND_LOADING;
+}
+function status(m){ $('#vstatus').textContent=m; }
+
+/* =====================================================================
+   TVÁR
+   ===================================================================== */
+/* FACS akčné jednotky (AU) aproximované z MediaPipe blendshapes (ARKit štýl). g(k) = skóre 0–1. */
+function AUs(g){ const a=(l,r)=>(g(l)+g(r))/2; return {
+  1:g('browInnerUp'), 2:a('browOuterUpLeft','browOuterUpRight'), 4:a('browDownLeft','browDownRight'), 5:a('eyeWideLeft','eyeWideRight'),
+  6:a('cheekSquintLeft','cheekSquintRight'), 7:a('eyeSquintLeft','eyeSquintRight'), 9:a('noseSneerLeft','noseSneerRight'), 10:a('mouthUpperUpLeft','mouthUpperUpRight'),
+  12:a('mouthSmileLeft','mouthSmileRight'), 14:a('mouthDimpleLeft','mouthDimpleRight'), 15:a('mouthFrownLeft','mouthFrownRight'), 17:g('mouthShrugLower'),
+  18:g('mouthPucker'), 20:a('mouthStretchLeft','mouthStretchRight'), 23:a('mouthPressLeft','mouthPressRight'), 26:g('jawOpen'),
+  28:(g('mouthRollLower')+g('mouthRollUpper'))/2, 43:a('eyeBlinkLeft','eyeBlinkRight') }; }
+/* 7 univerzálnych emócií (Ekman) ako kombinácie AU (Ekman & Friesen – EMFACS) */
+const EMO={
+  radost:     (A)=>A[12]*.6+A[6]*.4,                                   // AU6+AU12 (Duchennov úsmev)
+  strach:     (A)=>(A[1]+A[5]+A[20])/3*.75+A[4]*.25,                   // AU1+2+4+5+20 – AU4 s AU1 odlišuje strach od prekvapenia
+  prekvapenie:(A)=>(A[1]+A[2]+A[5])/3*.85+Math.min(A[26],.6)*.15,      // AU1+2+5+26
+  hnev:       (A)=>A[4]*.6+A[7]*.15+A[23]*.15+A[5]*.1,                 // AU4+5+7+23
+  znechutenie:(A)=>A[9]*.6+A[10]*.4,                                   // AU9+10
+  smutok:     (A)=>A[1]*.35+A[4]*.25+A[15]*.4,                         // AU1+4+15
+  pohrdanie:  (A,g)=>Math.max(0,Math.abs(g('mouthSmileLeft')-g('mouthSmileRight'))+.5*Math.abs(g('mouthDimpleLeft')-g('mouthDimpleRight'))-.05) // AU12/14 jednostranne
+};
+const EMO_SK={radost:'radosť',strach:'strach',prekvapenie:'prekvapenie',hnev:'hnev',znechutenie:'znechutenie',smutok:'smútok',pohrdanie:'pohŕdanie (jednostranný úsmev)'};
+const MOUTH_EMO={radost:1,znechutenie:1,smutok:1,pohrdanie:1,strach:1}; // emócie, ktoré skresľuje reč
+
+function resetTransient(){
+  for(const k in S.emo) S.emo[k].on=null;
+  S.smileOn=null; S.lipsSince=S.gazeSince=S.nlpSince=S.asymSince=S.contemptSince=S.shrugSince=S.maskSince=S.tiltSince=null;
+  S.eyeClosed=false; S.blinkStart=null; S.mouthHist=[]; S.talking=false; S.head=[]; S.sizeHist=[]; S.prevFaceT=null; S.sm={};
+}
+function onExprOnset(k,t){
+  if(k==='pohrdanie') return;
+  // Ekman: úprimný výraz prichádza so slovami alebo pred nimi; výraz „dolepený“ až po vete býva hraný
+  if(!S.talking && S.talkEndT!=null && S.lastTalkLen>1 && t-S.talkEndT>=.4 && t-S.talkEndT<=2)
+    addEvent('late_expr',.4,t,EMO_SK[k]+' '+(t-S.talkEndT).toFixed(1)+' s po slovách');
+}
+function onFace(res,t){
+  if(!res||!res.faceBlendshapes||!res.faceBlendshapes.length){
+    S.faceMissing++;
+    if(S.faceMissing===3) resetTransient();   // oprava: stav výrazu sa nesmie „preniesť“ cez výpadok tváre
+    if(S.faceMissing===30) status('Nevidím tvár');
+    octx.clearRect(0,0,ov.width,ov.height); return;
+  }
+  if(S.faceMissing>=30) status('Analyzujem');
+  S.faceMissing=0; S.faceSeen++; S.lastFaceSeenT=t;
+  const fdt=S.prevFaceT!=null? clamp(t-S.prevFaceT,0,.5) : 0; S.prevFaceT=t;
+  // vyber najväčšiu tvár (pri hovore je často aj tvoj malý náhľad)
+  let best=0,bestA=-1,boxes=[];
+  res.faceLandmarks.forEach((lm,i)=>{let x0=1,y0=1,x1=0,y1=0;for(const p of lm){if(p.x<x0)x0=p.x;if(p.y<y0)y0=p.y;if(p.x>x1)x1=p.x;if(p.y>y1)y1=p.y;}
+    boxes.push({x0,y0,x1,y1}); const a=(x1-x0)*(y1-y0); if(a>bestA){bestA=a;best=i;}});
+  const lm=res.faceLandmarks[best], bx=boxes[best]; S.faceBox=bx; S.faceLm=lm;
+  const bs=res.faceBlendshapes[best]||res.faceBlendshapes[0]; const b={}; for(const c of bs.categories) b[c.categoryName]=c.score;
+  const g=k=>b[k]||0;
+  const A=AUs(g);
+  // vyhladenie (časová konštanta 50 ms) – menej šumu, mikrovýrazy ≥ 70 ms zostanú
+  const al=fdt>0? 1-Math.exp(-fdt/.05) : 1, sm=S.sm;
+  for(const k in A) sm[k]= sm[k]==null? A[k] : sm[k]+al*(A[k]-sm[k]);
+
+  /* --- hlava (transformačná matica): yaw, pitch, roll --- */
+  const m=res.facialTransformationMatrixes&&res.facialTransformationMatrixes[best];
+  let yaw=null,pitch=null,roll=null;
+  if(m&&m.data){
+    const d=m.data, R2D=180/Math.PI;
+    yaw=Math.atan2(d[8],d[10])*R2D; pitch=Math.asin(clamp(-d[9],-1,1))*R2D; roll=Math.atan2(d[1],d[5])*R2D;
+    const prev=S.head[S.head.length-1];
+    S.head.push({t,yaw,pitch,roll}); while(S.head.length && t-S.head[0].t>3) S.head.shift();
+    if(prev){ const mv=Math.abs(yaw-prev.yaw)+Math.abs(pitch-prev.pitch); S.headMot.push({t,v:mv}); const dd=t-prev.t; if(dd>0) S.headSpeed=S.headSpeed*.6+.4*(mv/dd); }
+    while(S.headMot.length && t-S.headMot[0].t>3) S.headMot.shift();
+    sig('headYaw',yaw,t,3); sig('headPitch',pitch,t,3); sig('headRoll',roll,t,3);
+    if(!S.baseReady) S.headRef=S.headRef? {yaw:S.headRef.yaw*.97+yaw*.03,pitch:S.headRef.pitch*.97+pitch*.03,roll:S.headRef.roll*.97+roll*.03} : {yaw,pitch,roll};
+    const rec=S.head.filter(p=>t-p.t<=1.5);
+    if(rec.length>8){ if(reversals(rec,'yaw',4)>=2) S.lastShake=t; if(reversals(rec,'pitch',4)>=2) S.lastNod=t; }
+  }
+  const ref=S.headRef, hy=ref&&yaw!=null?yaw-ref.yaw:0, hp=ref&&pitch!=null?pitch-ref.pitch:0;
+  const unstable=S.headSpeed>90 || Math.abs(hy)>30; // rýchly pohyb / veľké natočenie – mimika je nespoľahlivá
+
+  /* --- kto hovorí (pohyb úst) a latencia odpovede z videa --- */
+  const mo=A[26]+.25*(g('mouthLowerDownLeft')+g('mouthLowerDownRight'));
+  S.mouthHist.push({t,v:mo}); const mw=Math.max(.6,4.5*(S.frameDt||0)); while(S.mouthHist.length && t-S.mouthHist[0].t>mw) S.mouthHist.shift();
+  if(S.mouthHist.length>=4){ let mn=9,mx=-9; const vs=S.mouthHist.map(p=>{ if(p.v<mn)mn=p.v; if(p.v>mx)mx=p.v; return p.v; }); if(sd(vs)>.03||mx-mn>.12) S.lastMouthMoveT=t; }
+  const talkingNow=t-S.lastMouthMoveT<Math.max(.5,2*(S.frameDt||0));
+  if(talkingNow && !S.talking) S.talkStartT=t;
+  if(!talkingNow && S.talking){ S.talkEndT=t; S.lastTalkLen=t-(S.talkStartT==null?t:S.talkStartT); }
+  S.talking=talkingNow; if(S.talking) S.talkTime+=fdt;
+  if(S.pendingLat){
+    if(S.talking && S.talkStartT!=null && S.talkStartT>=S.pendingLat.t+.2){ S.pendingLat.m.latency=+(S.talkStartT-S.pendingLat.t).toFixed(2); S.pendingLat.m.latSrc='video'; S.pendingLat=null; }
+    else if(t-S.pendingLat.t>20) S.pendingLat=null;
+  }
+
+  /* --- 7 emócií, mikrovýrazy (< 0,5 s), dlhé výrazy (> 5 s) --- */
+  const lowFps=S.frameDt>.11; // < ~9 fps – mikrovýrazy sa nedajú spoľahlivo zachytiť
+  let top=null,topV=0;
+  for(const k in EMO){
+    const v=EMO[k](sm,g); sig('emo_'+k,v,t,.03);
+    const bb=S.B['emo_'+k]; let thr=(bb&&bb.mean!=null)? bb.mean+Math.max(.12,3*bb.sd) : .35;
+    if(S.talking && MOUTH_EMO[k]) thr+=.08;
+    const st=S.emo[k]||(S.emo[k]={on:null,peak:0,n:0,longDone:false});
+    if(v>thr){
+      if(st.on==null){ if(unstable||A[43]>.5) continue; st.on=t; st.peak=v; st.n=0; st.longDone=false; onExprOnset(k,t); }
+      st.peak=Math.max(st.peak,v); st.n++;
+      if(v-thr>topV){topV=v-thr;top=k;}
+      if(t-st.on>5 && !st.longDone){ st.longDone=true; addEvent('long_expr',.4,t,EMO_SK[k]+' '+(t-st.on).toFixed(1)+' s'); }
+    } else if(st.on!=null && v<thr*.85){
+      const dur=t-st.on;
+      if(k!=='radost'){
+        if(dur>=.04 && dur<=.5 && st.n>=2 && !lowFps) addEvent('micro',.35+(st.peak-thr)/.3,t,EMO_SK[k]+' '+Math.round(dur*1000)+' ms');
+        else if(dur>.5 && dur<5 && k!=='prekvapenie') addEvent('macro',.3+(st.peak-thr)/.4,t,EMO_SK[k]+' '+dur.toFixed(1)+' s');
+      }
+      st.on=null;
+    }
+  }
+
+  /* --- pohŕdanie: jednostranný kútik (AU12/AU14) --- */
+  const uni=Math.abs(g('mouthSmileLeft')-g('mouthSmileRight'))+.5*Math.abs(g('mouthDimpleLeft')-g('mouthDimpleRight'));
+  sig('uni',uni,t,.04); const ub=S.B.uni; const uthr=(ub&&ub.mean!=null)?Math.max(.15,ub.mean+3*Math.max(ub.sd,.04)):.25;
+  if(uni>uthr && !unstable && sm[12]<.5){ if(S.contemptSince==null) S.contemptSince=t; else if(t-S.contemptSince>.25) addEvent('contempt',.4+(uni-uthr),t,(g('mouthSmileLeft')>g('mouthSmileRight')?'jeho ľavý':'jeho pravý')+' kútik'); }
+  else S.contemptSince=null;
+
+  /* --- asymetria výrazu (obočie, nos, oči) --- */
+  const asy=Math.max(Math.abs(g('browOuterUpLeft')-g('browOuterUpRight')),Math.abs(g('browDownLeft')-g('browDownRight')),Math.abs(g('noseSneerLeft')-g('noseSneerRight')),.7*Math.abs(g('eyeSquintLeft')-g('eyeSquintRight')));
+  sig('asym',asy,t,.04); const ab=S.B.asym; const athr=(ab&&ab.mean!=null)?Math.max(.2,ab.mean+3*Math.max(ab.sd,.04)):.3;
+  if(asy>athr && !unstable && Math.abs(hy)<20 && A[43]<.4){ if(S.asymSince==null) S.asymSince=t; else if(t-S.asymSince>.3) addEvent('asym',.35+(asy-athr),t,'rozdiel strán '+Math.round(asy*100)+' %'); }
+  else S.asymSince=null;
+
+  /* --- mimické „neviem“ (AU17 + zdvihnuté obočie) --- */
+  const shL=g('mouthShrugLower'); sig('shrug',shL,t,.05); const shb=S.B.shrug; const shthr=(shb&&shb.mean!=null)?Math.max(.4,shb.mean+.25):.45;
+  if(shL>shthr && Math.max(sm[1],sm[2])>.3 && sm[12]<.3 && !unstable){ if(S.shrugSince==null) S.shrugSince=t; else if(t-S.shrugSince>.2) addEvent('shrug_face',.4,t,''); }
+  else S.shrugSince=null;
+
+  /* --- úsmev: Duchenne (AU6+AU12) vs. sociálny, maskujúci, duping delight --- */
+  const smile=sm[12], duch=sm[6]+sm[7]/2;
+  if(smile>.4){
+    if(!S.smileOn) S.smileOn={t,d:0,n:0}; S.smileOn.d+=duch; S.smileOn.n++;
+    if(sm[4]>.3 || sm[15]>.3 || (sm[1]>.4 && sm[4]>.15)){ if(S.maskSince==null) S.maskSince=t; else if(t-S.maskSince>.4) addEvent('mask_smile',.45,t,sm[15]>.3?'kútiky ťahajú dole':'obočie stiahnuté'); } else S.maskSince=null;
+  } else if(S.smileOn && smile<.3){
+    const dur=t-S.smileOn.t, md=S.smileOn.d/Math.max(1,S.smileOn.n);
+    if(dur>.6 && md<.12) addEvent('smile_fake',.5,t,dur.toFixed(1)+' s bez zapojenia očí');
+    const lm_=S.markers[S.markers.length-1];
+    if(dur<.9 && lm_ && t-lm_.t>0 && t-lm_.t<12) addEvent('duping',.6,t,dur.toFixed(1)+' s po otázke');
+    S.smileOn=null; S.maskSince=null;
+  }
+
+  /* --- pery (AU23/24 stlačenie, AU28 vtiahnutie) – len keď nehovorí --- */
+  const lip=Math.max(sm[23],sm[28]);
+  const zl=sig('lips',lip,t,.05); const lb=S.B.lips; const lthr=(lb&&lb.mean!=null)?Math.max(.3,lb.mean+3*Math.max(lb.sd,.05)):.4;
+  if(lip>lthr && !S.talking){ if(S.lipsSince==null) S.lipsSince=t; else if(t-S.lipsSince>.3){ addEvent('lips',.4+(lip-lthr),t,zl!=null?'z='+zl.toFixed(1):''); } } else S.lipsSince=null;
+
+  /* --- žmurkanie s osobným prahom + blokovanie očí --- */
+  const bl=A[43], lookDown=(g('eyeLookDownLeft')+g('eyeLookDownRight'))/2;
+  if(bl<.35 && lookDown<.4) S.eyeOpen=S.eyeOpen==null? bl : S.eyeOpen*.98+bl*.02;
+  const eo=S.eyeOpen==null?.1:S.eyeOpen, closeT=clamp(eo+.35,.45,.75), openT=eo+(closeT-eo)*.5;
+  if(!S.eyeClosed && bl>closeT && lookDown<.55){ S.eyeClosed=true; S.blinkStart=t; }
+  else if(S.eyeClosed && bl<openT){
+    S.eyeClosed=false; const d=t-(S.blinkStart==null?t:S.blinkStart);
+    if(d<=.5) S.blinks.push(S.blinkStart==null?t:S.blinkStart);
+    else if(d<=4) addEvent('eye_block',.3+Math.min(.5,d/6),t,d.toFixed(1)+' s zatvorené oči');
+    S.blinkStart=null;
+  }
+
+  /* --- pohľad (oči + natočenie hlavy voči jeho normálu) --- */
+  const gx=(g('eyeLookOutLeft')+g('eyeLookInRight'))/2-(g('eyeLookInLeft')+g('eyeLookOutRight'))/2;
+  const gy=(g('eyeLookUpLeft')+g('eyeLookUpRight'))/2-(g('eyeLookDownLeft')+g('eyeLookDownRight'))/2;
+  const headAway=Math.abs(hy)>20||Math.abs(hp)>15;
+  if((Math.hypot(gx,gy)>.45||headAway) && bl<.4){ if(S.gazeSince==null) S.gazeSince=t; else if(t-S.gazeSince>1.2) addEvent('gaze',.5,t,(headAway?'hlava ':'oči ')+(t-S.gazeSince).toFixed(1)+' s'); } else S.gazeSince=null;
+  if(gy>.3 && Math.abs(gx)>.25){ if(S.nlpSince==null) S.nlpSince=t; else if(t-S.nlpSince>.4) addEvent('nlp_eye',.5,t,gx>0?'hore-vľavo (jeho)':'hore-vpravo (jeho)'); } else S.nlpSince=null;
+
+  /* --- náklon hlavy a odklon dozadu --- */
+  if(roll!=null && ref && ref.roll!=null){ const dr=roll-ref.roll; if(Math.abs(dr)>12){ if(S.tiltSince==null) S.tiltSince=t; else if(t-S.tiltSince>1.5) addEvent('head_tilt',.4,t,Math.round(Math.abs(dr))+'°'); } else S.tiltSince=null; }
+  const area=(bx.x1-bx.x0)*(bx.y1-bx.y0);
+  S.sizeHist.push({t,a:area}); while(S.sizeHist.length && t-S.sizeHist[0].t>1.2) S.sizeHist.shift();
+  if(S.sizeHist.length>5 && S.baseReady){ let a0=0; for(const p of S.sizeHist) if(p.a>a0) a0=p.a; if(area<a0*.8 && Math.abs(hy)<15 && S.headSpeed<90) addEvent('withdraw',.4,t,'tvár o '+Math.round(100-100*area/a0)+' % menšia'); }
+
+  /* --- raz za sekundu: frekvencie --- */
+  const sec=Math.floor(t);
+  if(sec!==S.lastSec){ S.lastSec=sec; perSecond(t); }
+
+  drawOverlay(top,topV);
+}
+function reversals(arr,key,amp){
+  let n=0,dir=0,ext=arr[0][key];
+  for(const p of arr){ const v=p[key];
+    if(dir>=0 && v<ext-amp){ if(dir===1)n++; dir=-1; ext=v; }
+    else if(dir<=0 && v>ext+amp){ if(dir===-1)n++; dir=1; ext=v; }
+    else if((dir===1&&v>ext)||(dir===-1&&v<ext)) ext=v;
+  } return n;
+}
+function perSecond(t){
+  // žmurkanie za min. (okno 20 s)
+  while(S.blinks.length && t-S.blinks[0]>60) S.blinks.shift();
+  const win=Math.min(20,Math.max(t-S.baseStart,1));
+  if(t>10){
+    const rate=S.blinks.filter(x=>t-x<=20).length*60/win;
+    const z=sig('blink',rate,t,4);
+    const bm=S.B.blink&&S.B.blink.mean;
+    if(S.baseReady && bm!=null && bm>=8 && t-S.baseEnd>20 && rate<bm*.35) addEvent('blink_supp',.4,t,rate.toFixed(0)+'/min (normál '+bm.toFixed(0)+')');
+    if(z!=null && z>2) addEvent('blink',.3+z/6,t,`${rate.toFixed(0)}/min (normál ${S.B.blink.mean.toFixed(0)})`);
+  }
+  // pohyb hlavy
+  const m1=avg(S.headMot.filter(p=>t-p.t<=1).map(p=>p.v));
+  sig('headMotion',m1,t,.15);
+  const hb=S.B.headMotion;
+  if(S.baseReady && hb && hb.mean>.25 && S.headMot.length>20){
+    const m3=avg(S.headMot.map(p=>p.v));
+    if(m3<hb.mean*.3) addEvent('freeze',.5,t,`pohyb ${Math.round(100*m3/hb.mean)} % normálu`);
+  }
+}
+function drawOverlay(top,topV){
+  if(ov.width!==vid.videoWidth||ov.height!==vid.videoHeight){ov.width=vid.videoWidth||640;ov.height=vid.videoHeight||360;}
+  octx.clearRect(0,0,ov.width,ov.height);
+  const bx=S.faceBox; if(!bx) return;
+  const W=ov.width,H=ov.height, col=levelOf(S.idx).c;
+  octx.lineWidth=Math.max(2,W/400);
+  octx.strokeStyle=col.startsWith('var')? getComputedStyle(document.documentElement).getPropertyValue(col.slice(4,-1)).trim() : col;
+  octx.strokeRect(bx.x0*W,bx.y0*H,(bx.x1-bx.x0)*W,(bx.y1-bx.y0)*H);
+  octx.font=`${Math.max(14,W/60)}px system-ui`; octx.fillStyle='#fff';
+  const label=(top&&topV>.05?EMO_SK[top].split(' ')[0]+' ':'')+Math.round(S.idx);
+  octx.fillText(label,bx.x0*W,bx.y0*H-6);
+}
+
+/* =====================================================================
+   RUKY
+   ===================================================================== */
+function onHands(res,t){
+  const bx=S.faceBox, lm=S.faceLm; if(!bx||!lm||!res||!res.landmarks||!res.landmarks.length){S.handSince=S.mouthSince=S.eyeHandSince=null;return;}
+  const fw=bx.x1-bx.x0, fh=bx.y1-bx.y0;
+  const X0=bx.x0-fw*.1,X1=bx.x1+fw*.1,Y0=bx.y0-fh*.1,Y1=bx.y1+fh*.15;
+  const mouth=lm[13], nose=lm[1], eL=lm[33], eR=lm[263];
+  let inFace=false,atMouth=false,atNose=false,atEyes=false;
+  for(const h of res.landmarks){
+    for(const i of [4,8,12,16,20]){ const p=h[i];
+      if(p.x>X0&&p.x<X1&&p.y>Y0&&p.y<Y1) inFace=true;
+      if(Math.hypot(p.x-mouth.x,p.y-mouth.y)<fw*.22) atMouth=true;
+      if(Math.hypot(p.x-nose.x,p.y-nose.y)<fw*.15) atNose=true;
+      if(Math.hypot(p.x-eL.x,p.y-eL.y)<fw*.15||Math.hypot(p.x-eR.x,p.y-eR.y)<fw*.15) atEyes=true;
+    }
+  }
+  if(atMouth){ if(S.mouthSince==null)S.mouthSince=t; else if(t-S.mouthSince>.4) addEvent('mouth_cover',.6,t,''); } else S.mouthSince=null;
+  if(atEyes&&!atMouth){ if(S.eyeHandSince==null)S.eyeHandSince=t; else if(t-S.eyeHandSince>.4) addEvent('eye_cover',.5,t,''); } else S.eyeHandSince=null;
+  if(inFace&&!atMouth&&!atEyes){ if(S.handSince==null)S.handSince=t; else if(t-S.handSince>.4) addEvent('hand_face',.5,t,atNose?'nos':''); } else S.handSince=null;
+}
+
+/* =====================================================================
+   HLAS (Web Audio – lokálne)
+   ===================================================================== */
+function setupAudio(stream,element){
+  const ctx=new (window.AudioContext||window.webkitAudioContext)(); S.actx=ctx;
+  const src=element? ctx.createMediaElementSource(element) : ctx.createMediaStreamSource(stream);
+  const an=ctx.createAnalyser(); an.fftSize=2048; src.connect(an);
+  const dest=ctx.createMediaStreamDestination(); src.connect(dest);
+  if(element) src.connect(ctx.destination);
+  S.an=an; S.hasAudio=true; S.abuf=new Float32Array(an.fftSize); S.sr=ctx.sampleRate; S.aTick=0;
+  S.timers.push(setInterval(audioTick,100));
+  return dest.stream.getAudioTracks()[0];
+}
+let ACF=null;
+function detectPitch(buf,sr){
+  const n=buf.length; const minL=Math.floor(sr/400), maxL=Math.min(Math.floor(sr/70),n>>1);
+  if(!ACF||ACF.length<maxL+2) ACF=new Float32Array(maxL+2);
+  let bestR=0;
+  for(let lag=minL;lag<=maxL;lag++){
+    let c=0,e1=0,e2=0; for(let i=0;i<n-lag;i+=2){const a=buf[i],b=buf[i+lag];c+=a*b;e1+=a*a;e2+=b*b;}
+    const r=c/Math.sqrt(e1*e2+1e-12); ACF[lag]=r; if(r>bestR) bestR=r;
+  }
+  if(bestR<=.55) return -1;
+  // v2.1: prvý lokálny vrchol ≥ 90 % maxima (nie globálne maximum) – odstráni oktávové chyby; parabolická interpolácia
+  for(let lag=minL+1;lag<maxL;lag++){
+    const r=ACF[lag];
+    if(r>=bestR*.9 && r>=ACF[lag-1] && r>=ACF[lag+1]){
+      const a=ACF[lag-1], c=ACF[lag+1], den=a-2*r+c, off=den? .5*(a-c)/den : 0;
+      return sr/(lag+clamp(off,-.5,.5));
+    }
+  }
+  return -1;
+}
+function audioTick(){
+  if(!S||!S.running||!S.an) return;
+  const t=now(); S.an.getFloatTimeDomainData(S.abuf);
+  let e=0; for(let i=0;i<S.abuf.length;i++) e+=S.abuf[i]*S.abuf[i]; const rms=Math.sqrt(e/S.abuf.length);
+  S.noise = S.noise==null? rms : (rms<S.noise? S.noise*.8+rms*.2 : S.noise*.998+rms*.002);
+  const voiced = rms>Math.max(.01,S.noise*3);
+  if(voiced){
+    const f=detectPitch(S.abuf,S.sr); if(f>0) S.pitchWin.push(f);
+    if(S.silenceStart!=null){ const gap=t-S.silenceStart; if(S.spoke && gap>=1.8 && gap<=8) addEvent('pause',.3+gap/10,t,`${gap.toFixed(1)} s`); S.silenceStart=null; }
+    S.spoke=true;
+    if(S.pendingLat && t-S.pendingLat.t>.25 && t-S.lastFaceSeenT>1){ S.pendingLat.m.latSrc='zvuk'; S.pendingLat.m.latency=+(t-S.pendingLat.t).toFixed(2); S.pendingLat=null; }
+  } else {
+    if(S.silenceStart==null) S.silenceStart=t;
+    if(t-S.silenceStart>8) S.spoke=false;
+  }
+  if(++S.aTick%10===0){
+    if(S.pitchWin.length>=3){
+      const med=median(S.pitchWin); S.pitchSeries.push({t,f:med});
+      const z=sig('pitch',med,t,8);
+      if(z!=null && z>2){ if(++S.pitchHigh>=2) addEvent('pitch',.3+z/6,t,`${Math.round(med)} Hz (normál ${Math.round(S.B.pitch.mean)})`); }
+      else S.pitchHigh=0;
+    }
+    S.pitchWin=[];
+  }
+}
+
+/* =====================================================================
+   REČ (Web Speech API)
+   ===================================================================== */
+function startSpeech(track){
+  S.hasSpeech=true;
+  if(APP){ if(S.mode==='file'){ sysFeed('Prepis z video súboru na telefóne nie je dostupný.'); return; } Android.startSpeech($('#lang').value); return; }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ sysFeed('Prepis reči tu nie je dostupný – použi Chrome alebo Edge.'); return; }
+  const r=new SR(); r.lang=$('#lang').value; r.continuous=true; r.interimResults=true; S.rec=r;
+  const go=()=>{ try{ track? r.start(track) : r.start(); }catch(e){ if(track){ try{ r.start(); }catch(e2){} } } };
+  r.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const res=e.results[i];
+      if(res.isFinal) onUtterance(res[0].transcript.trim());
+      else interim+=res[0].transcript;
+    }
+    const el=$('#trans .interim')||(()=>{const p=document.createElement('p');p.className='interim';$('#trans').appendChild(p);return p;})();
+    el.textContent=interim; $('#trans').scrollTop=1e9;
+  };
+  r.onerror=e=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed'){ sysFeed('Prepis reči nepovolený (mikrofón alebo služba).'); S.speechDead=true; } };
+  r.onend=()=>{
+    if(!S||!S.running||S.speechDead) return;
+    const n=performance.now(); S.recRestarts=S.recRestarts.filter(x=>n-x<60000); S.recRestarts.push(n);
+    if(S.recRestarts.length>25){ sysFeed('Prepis sa opakovane zastavuje – vypínam ho.'); return; }
+    setTimeout(go,250);
+  };
+  go();
+}
+window.onNativeSpeech=(text,fin)=>{
+  if(!S||!S.running) return;
+  if(fin) onUtterance(text);
+  else { const el=$('#trans .interim')||(()=>{const p=document.createElement('p');p.className='interim';$('#trans').appendChild(p);return p;})(); el.textContent=text; $('#trans').scrollTop=1e9; }
+};
+window.onNativeSpeechError=m=>sysFeed(m);
+/* v2.1: jazykový signál platí len ak je nad osobným normálom z baseline */
+function above(name,v){ const b=S.B[name]; return !(b&&b.mean!=null) || v>b.mean+Math.max(3,1.5*(b.sd||0)); }
+function onUtterance(text){
+  if(!text) return;
+  const f=analyzeText(text,$('#lang').value);
+  const t=Math.max(0,now()-Math.min(6,f.words*.35)); // približný začiatok výroku
+  const u={t,text,flags:[]}; S.transcript.push(u);
+  const im=$('#trans .interim'); if(im) im.remove();
+  const p=document.createElement('div'); p.className='bub'; p.innerHTML=`<span class="tm">${fmt(t)}</span>${esc(text)}`; $('#trans').appendChild(p); $('#trans').scrollTop=1e9;
+  const fl=(type,s,d)=>{u.flags.push(type); addEvent(type,s,t,d);};
+  if(f.words>=6){ sig('fpRate',f.fpRate,t,2); sig('detailRate',f.detailRate,t,2); }
+  if(f.words>=3){ sig('hedgeRate',100*f.hedge.length/f.words,t,3); sig('fillerRate',100*f.filler.length/f.words,t,3); }
+  if(f.qualifier.length) fl('qualifier',.5+.25*f.qualifier.length,`„${f.qualifier.join('“, „')}“`);
+  if(f.hedge.length>=1 && (f.hedge.length>=2 || f.words<25) && above('hedgeRate',100*f.hedge.length/Math.max(1,f.words))) fl('hedge',.35+.2*f.hedge.length,`„${f.hedge.join('“, „')}“`);
+  if(f.deflect.length) fl('deflect',.6,`„${f.deflect[0]}“`);
+  else if(f.isQuestion && f.words<=8 && S.markers.length && t-S.markers[S.markers.length-1].t<10) fl('deflect',.45,'odpoveď otázkou');
+  if(f.denial.length) fl('denial',.5,`„${f.denial[0]}“`);
+  if(f.filler.length>=2 && above('fillerRate',100*f.filler.length/Math.max(1,f.words))) fl('filler',.3+.1*f.filler.length,`${f.filler.length}×`);
+  const db=S.B.detailRate, fb=S.B.fpRate;
+  const dMean=db&&db.mean!=null? db.mean : 6;
+  if(f.words>=12 && f.detailRate<Math.min(dMean*.4,2.5)) fl('low_detail',.6,`${f.detail} detailov / ${f.words} slov`);
+  if(f.words>=10 && fb && fb.mean!=null && fb.mean>=4 && f.fpRate<fb.mean*.35) fl('distancing',.5,`„ja“ ${f.fpRate.toFixed(0)} % (normál ${fb.mean.toFixed(0)} %)`);
+  // nesúlad: hovorí áno a krúti hlavou / hovorí nie a prikyvuje
+  const tn=now();
+  if(f.yes.length && !f.no.length && f.words<=12 && S.lastShake>=t-.5 && tn-S.lastShake<6) fl('incongruent',.8,'hovorí „áno“, hlavou krúti');
+  if(f.no.length && !f.yes.length && f.words<=12 && S.lastNod>=t-.5 && tn-S.lastNod<6) fl('incongruent',.8,'hovorí „nie“, hlavou prikyvuje');
+  if(u.flags.length) p.classList.add('f');
+}
+
+/* =====================================================================
+   INDEX, METRE, ČASOVÁ OS
+   ===================================================================== */
+function indexTick(){
+  if(!S||!S.running) return;
+  const t=now();
+  if(!S.baseReady && t>=S.baseEnd) finalizeBase();
+  let sum=0; const groups=new Set(), gsum={};
+  for(let i=S.events.length-1;i>=0;i--){   // v2.1: odzadu, končí pri starých udalostiach (rýchlejšie pri dlhých reláciách)
+    const e=S.events[i], age=t-e.t; if(age>16) break;
+    if(age<0||age>10||e.base) continue;
+    const c=CUES[e.type]; if(!c) continue; const v=c.w*e.s*Math.exp(-age/4);
+    sum+=v; gsum[c.g]=(gsum[c.g]||0)+e.s*Math.exp(-age/3);
+    if(age<=4 && c.g!=='zhluk' && c.w>0) groups.add(c.g);
+  }
+  if(groups.size>=3) addEvent('cluster',groups.size/5,t,[...groups].map(g=>GROUPS[g].label).join(' + '));
+  // v2.1: odčítaj polovicu „normálneho“ množstva signálov z baseline – menej falošných poplachov u nervóznych ľudí
+  const adj=Math.max(0,sum-(S.baseReady?.5*S.baseRate*3.67:0));
+  const raw=100*(1-Math.exp(-adj/1.2));
+  S.idx=S.idx*.7+raw*.3;
+  // spoľahlivosť merania: baseline, viditeľnosť tváre, fps, počet kanálov
+  S.visHist.push(t-S.lastFaceSeenT<.6?1:0); if(S.visHist.length>40) S.visHist.shift();
+  const vis=avg(S.visHist), fps=S.frameDt>0?1/S.frameDt:0;
+  const fpsF=fps>=20?1:fps>=12?.85:fps>=8?.6:.35, chF=.7+(S.hasAudio?.15:0)+(S.hasSpeech?.15:0);
+  S.conf=Math.round(100*(S.baseReady?1:.45)*vis*fpsF*chF);
+  S.series.push({t,v:+S.idx.toFixed(1)}); S.confSeries.push({t,v:S.conf});
+  // UI
+  const L=levelOf(S.idx), C=314.16;
+  $('#gval').innerHTML=Math.round(S.idx)+'<small>%</small>'; $('#gval').style.color=L.c;
+  const arc=$('#ringArc'); arc.setAttribute('opacity',S.idx>.5?1:0); arc.setAttribute('stroke-dasharray',`${(S.idx/100*C).toFixed(1)} ${C}`); arc.setAttribute('stroke',S.idx<25?'url(#rg)':L.c);
+  $('#glabel').textContent=L.t.charAt(0).toUpperCase()+L.t.slice(1); $('#glabel').style.color=L.c;
+  const bp=S.baseReady?100:clamp((t-S.baseStart)/Math.max(1,S.baseEnd-S.baseStart))*100;
+  $('#bfill').style.width=bp+'%'; $('#bpct').textContent=Math.round(bp)+' %';
+  $('#bstate').textContent=S.baseReady?'' : `Hovorte o neutrálnych veciach ešte ${Math.max(0,Math.ceil(S.baseEnd-t))} s`;
+  for(const g in GROUPS){ if(g==='zhluk')continue; const el=$('#m_'+g); if(!el) continue; const p=Math.min(100,Math.round((gsum[g]||0)*60)); el.style.width=p+'%'; $('#mv_'+g).textContent=p+' %'; }
+  $('#vtimer').textContent=fmt(t);
+  $('#gsub').textContent='Spoľahlivosť merania '+S.conf+' %'+(fps?' · '+Math.round(fps)+' fps':'')+' · tvár viditeľná '+Math.round(vis*100)+' %';
+  if(S.frame%2===0) drawTimeline(); S.frame++;
+}
+function buildMeters(){
+  $('#meters').innerHTML=Object.entries(GROUPS).filter(([k])=>k!=='zhluk').map(([k,g])=>
+    `<div class="meter"><div class="mi" style="background:${g.color}1f;color:${g.color}">${icon(g.icon)}</div><span>${g.label}</span><div class="mbar"><div id="m_${k}" style="background:linear-gradient(90deg,${g.color}99,${g.color})"></div></div><em id="mv_${k}">0 %</em></div>`).join('');
+}
+function setRun(on){
+  $('#start').style.display=on?'none':''; $('#stop').style.display=on?'':'none';
+  $('#stop').disabled=!on; $('#mark').disabled=!on; $('#recal').disabled=!on; $('#start').disabled=false;
+  const lp=$('#livePill'); lp.classList.toggle('on',on); lp.querySelector('span').textContent=on?'LIVE':'Pripravené';
+  $('#vempty').style.display=on?'none':'';
+}
+function paintSeries(x,pts,X,Y,H0,W){
+  if(pts.length<2) return;
+  const gr=x.createLinearGradient(0,0,0,H0); gr.addColorStop(0,'rgba(110,139,255,.38)'); gr.addColorStop(1,'rgba(110,139,255,0)');
+  x.beginPath(); x.moveTo(X(pts[0].t),Y(0)); pts.forEach(p=>x.lineTo(X(p.t),Y(p.v))); x.lineTo(X(pts[pts.length-1].t),Y(0)); x.closePath(); x.fillStyle=gr; x.fill();
+  const lg=x.createLinearGradient(0,0,W,0); lg.addColorStop(0,'#6E8BFF'); lg.addColorStop(1,'#22D3EE');
+  x.beginPath(); pts.forEach((p,i)=>i?x.lineTo(X(p.t),Y(p.v)):x.moveTo(X(p.t),Y(p.v))); x.strokeStyle=lg; x.lineWidth=2.5; x.lineJoin='round'; x.stroke();
+}
+function drawTimeline(){
+  const c=$('#timeline'), dpr=window.devicePixelRatio||1, W=c.clientWidth, H=c.clientHeight;
+  if(!W) return; const cw=Math.round(W*dpr), ch=Math.round(H*dpr); if(c.width!==cw||c.height!==ch){ c.width=cw; c.height=ch; } const x=c.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0);
+  x.clearRect(0,0,W,H);
+  const Y=v=>H-22-(v/100)*(H-34);
+  x.font='600 10px Inter,system-ui'; x.setLineDash([3,4]); x.strokeStyle='rgba(148,163,184,.16)'; x.lineWidth=1;
+  [25,50,75].forEach(v=>{x.beginPath();x.moveTo(26,Y(v));x.lineTo(W,Y(v));x.stroke(); x.fillStyle='rgba(148,163,184,.5)'; x.fillText(v+'%',0,Y(v)+3);});
+  x.setLineDash([]);
+  if(!S||!S.series) return;
+  const tEnd=Math.max(now()||0,120), tStart=tEnd-120, X=t=>26+(t-tStart)/120*(W-26);
+  x.fillStyle='rgba(255,255,255,.05)'; x.fillRect(Math.max(26,X(S.baseStart)),0,Math.max(0,X(S.baseEnd)-Math.max(26,X(S.baseStart))),H-14);
+  let lo=0,hi=S.series.length; while(lo<hi){ const mid=(lo+hi)>>1; if(S.series[mid].t<tStart) lo=mid+1; else hi=mid; }
+  paintSeries(x,S.series.slice(lo),X,Y,H,W);
+  for(const e of S.events){ if(e.t<tStart) continue; x.fillStyle=GROUPS[CUES[e.type].g].color; x.beginPath(); x.arc(X(e.t),H-6,3,0,7); x.fill(); }
+  for(const m of S.markers){ if(m.t<tStart) continue; x.strokeStyle='#FBBF24'; x.lineWidth=1.5; x.beginPath(); x.moveTo(X(m.t),12); x.lineTo(X(m.t),H-14); x.stroke();
+    x.fillStyle='#FBBF24'; x.beginPath(); x.roundRect?x.roundRect(X(m.t)-9,0,18,13,6):x.rect(X(m.t)-9,0,18,13); x.fill(); x.fillStyle='#111'; x.fillText(m.n,X(m.t)-3,10); }
+}
+
+/* =====================================================================
+   TAKTIKA (rada podľa aktuálnych signálov)
+   ===================================================================== */
+const TIPS={
+  low_detail:'Málo konkrétností. Spýtaj sa na overiteľný detail: „Kto ešte tam bol? Čo by som si mohol overiť?“',
+  hedge:'Neistá formulácia. Polož uzavretú otázku („Áno alebo nie?“) a hneď potom: „Ako to vieš?“',
+  deflect:'Odklon od otázky. Zopakuj pôvodnú otázku pokojne, doslova rovnako.',
+  qualifier:'„Úprimne/prisahám“. Neber to ako dôkaz. Pýtaj sa ďalej na detaily.',
+  incongruent:'Slová a hlava si protirečia. Neutrálne: „Hovoríš áno – si si istý?“ a sleduj reakciu.',
+  cluster:'Zhluk signálov. Zapamätaj si túto tému a vráť sa k nej neskôr inou otázkou.',
+  denial:'Absolútne popretie. Nechaj ho rozprávať: „Povedz mi, ako ten večer prebiehal, od konca.“',
+  distancing:'Odstup od vlastného príbehu. Pýtaj sa „Čo si robil ty?“ – nútiš ho do prvej osoby.',
+  pause:'Dlhá pauza. Nepomáhaj mu – vydrž v tichu.',
+  micro:'Mikrovýraz. Sám o sebe nič nedokazuje – sleduj, či nasledujú ďalšie signály.',
+  ai_contra:'Rozpor v príbehu. Neprezraď ho hneď (SUE). Najprv nechaj zopakovať verziu, potom konfrontuj.'
+};
+const GENERIC=['Nechaj ho rozprávať od konca po začiatok – vymyslené príbehy sa tak rozpadajú.','Polož nečakanú priestorovú otázku: „Kde presne si stál? Čo bolo naľavo?“','Neprezraď, čo vieš. Nechaj ho povedať celý príbeh, až potom ukáž fakt (SUE).','Po odpovedi 3–5 sekúnd mlč.','Tú istú otázku polož o pár minút inak a porovnaj odpovede.'];
+function updateTactic(ev){
+  const tip=TIPS[ev.type]; if(!tip||ev.base) return;
+  if(S.lastTipT && ev.t-S.lastTipT<5 && ev.type!=='cluster' && ev.type!=='ai_contra') return;
+  S.lastTipT=ev.t; $('#tactic').innerHTML=`${icon('sparkles')}<div><span class="tm">${fmt(ev.t)}</span><br>${esc(tip)}</div>`;
+}
+
+/* =====================================================================
+   ŠTART / STOP / MARKERY
+   ===================================================================== */
+$('#src').onchange=()=>{ $('#file').style.display=$('#src').value==='file'?'':'none'; };
+$('#file').onchange=()=>{ if($('#file').files[0]) status('Vybraté: '+$('#file').files[0].name+' – stlač Štart'); };
+$('#start').onclick=start; $('#stop').onclick=stop; $('#mark').onclick=mark; $('#recal').onclick=()=>S&&S.running&&recalibrate();
+document.addEventListener('keydown',e=>{ if((e.key==='m'||e.key==='M') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && S&&S.running){ e.preventDefault(); mark(); } });
+
+async function start(){
+  const mode=$('#src').value;
+  if(mode==='call'){ Android.startCall(+$('#baseDur').value); status('Povoľ snímanie obrazovky a prepni do WhatsAppu'); return; }
+  if(mode==='file' && !$('#file').files[0]){ $('#file').style.display=''; $('#file').click(); return; }
+  $('#start').disabled=true;
+  try{ await loadModels(); }catch(e){ status('Nepodarilo sa načítať MediaPipe (potrebný internet): '+e.message); $('#start').disabled=false; return; }
+  // nový video element (MediaElementSource sa dá pripojiť len raz)
+  const nv=vid.cloneNode(); vid.replaceWith(nv); vid=nv;
+  S=newSession(mode); $('#feed').innerHTML=''; $('#trans').innerHTML='';
+  let track=null;
+  try{
+    if(mode==='cam'){
+      const nativeSpeech=APP && $('#speech').checked; // na telefóne mikrofón používa rozpoznávanie reči
+      const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:nativeSpeech?false:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      S.streams.push(st); vid.srcObject=st; vid.muted=true; await vid.play(); if(st.getAudioTracks().length) track=setupAudio(st,null);
+    } else if(mode==='screen'){
+      const st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30}},audio:true});
+      S.streams.push(st); vid.srcObject=st; vid.muted=true; await vid.play();
+      st.getVideoTracks()[0].onended=()=>S&&S.running&&stop();
+      if(st.getAudioTracks().length){ track=setupAudio(st,null); }
+      else { const mic=await navigator.mediaDevices.getUserMedia({audio:true}); S.streams.push(mic); track=setupAudio(mic,null);
+        sysFeed('Zdieľaný zdroj nemá zvuk – používam mikrofón. Pri ďalšom štarte zaškrtni „Zdieľať zvuk karty/systému“.'); }
+    } else {
+      vid.srcObject=null; vid.src=URL.createObjectURL($('#file').files[0]); vid.muted=false; vid.controls=true;
+      vid.onended=()=>S&&S.running&&stop();
+      await vid.play(); track=setupAudio(null,vid);
+    }
+  }catch(e){ status('Zdroj sa nepodarilo spustiť: '+e.message); S.running=false; $('#start').disabled=false; return; }
+  if($('#speech').checked) startSpeech(track);
+  status('Analyzujem'); buildMeters();
+  setRun(true);
+  sysFeed(`Štart. Baseline ${S.baseEnd} s – rozprávajte sa o neutrálnych veciach.`);
+  S.timers.push(setInterval(indexTick,250));
+  S.timers.push(setInterval(aiLiveTick,15000));
+  // v2.1: snímky sa spracúvajú len keď príde nový snímok (requestVideoFrameCallback) a s adaptívnym odstupom podľa výkonu
+  let lastVT=-1; const rvfc=('requestVideoFrameCallback' in HTMLVideoElement.prototype);
+  const v0=vid;
+  const step=()=>{
+    if(!S||!S.running||vid!==v0) return;
+    if(vid.readyState>=2 && !vid.paused && vid.currentTime!==lastVT && performance.now()-S.lastProcAt>=S.minGap){ lastVT=vid.currentTime; processFrame(now()); }
+    if(rvfc) vid.requestVideoFrameCallback(step); else requestAnimationFrame(step);
+  };
+  if(rvfc) vid.requestVideoFrameCallback(step); else requestAnimationFrame(step);
+}
+const HANDS_EL=$('#hands');
+HANDS_EL.addEventListener('change',()=>{ if(HANDS_EL.checked) loadHands(); });
+function processFrame(t){
+  const ts=performance.now(); S.lastProcAt=ts;
+  if(t<S.lastFaceT-.5){ resetTransient(); S.lastFaceT=-1; } // pretočenie video súboru dozadu
+  let res=null;
+  try{ res=MODELS.face.detectForVideo(vid,ts); }
+  catch(e){ if(++S.errCount===20) sysFeed('Analýza obrazu opakovane zlyháva: '+e.message); return; }
+  const dt=performance.now()-ts;
+  S.procMs=S.procMs? S.procMs*.9+dt*.1 : dt;
+  S.minGap=clamp(S.procMs/.6,30,100);  // max ~60 % času na model → plynulé UI aj na slabších telefónoch (10–30 fps)
+  if(S.lastFaceT>=0){ const d=t-S.lastFaceT; if(d>0&&d<1) S.frameDt=S.frameDt? S.frameDt*.9+d*.1 : d; }
+  S.lastFaceT=t; S.totalFrames++;
+  onFace(res,t);
+  // ruky ~8× za sekundu a len keď je vidieť tvár (oprava: predtým závisel od počítadla indexu, nie od snímok)
+  if(MODELS.hand && HANDS_EL.checked && S.faceMissing===0 && t-S.lastHandT>=.12){
+    S.lastHandT=t; try{ onHands(MODELS.hand.detectForVideo(vid,performance.now()),t); }catch(e){}
+  }
+}
+function mark(){
+  if(!S||!S.running) return;
+  const t=now(); const m={n:S.markers.length+1,t,q:$('#qtext').value.trim(),latency:null};
+  S.markers.push(m); S.pendingLat={m,t}; $('#qtext').value='';
+  sysFeed(`⚑ Otázka ${m.n}${m.q?': '+m.q:''}`);
+  if(!S.baseReady) sysFeed('Pozor: baseline ešte nie je hotová – táto otázka bude menej spoľahlivá.');
+}
+function stop(){
+  if(!S||!S.running) return; S.running=false;   // oprava: dvojité volanie (koniec videa + tlačidlo)
+  if(vid.src&&vid.src.startsWith('blob:')){ const u=vid.src; setTimeout(()=>URL.revokeObjectURL(u),2000); }
+  S.timers.forEach(clearInterval);
+  try{ S.rec&&S.rec.stop(); }catch(e){}
+  if(APP) try{ Android.stopSpeech(); }catch(e){}
+  S.streams.forEach(st=>st.getTracks().forEach(tr=>tr.stop()));
+  try{ vid.pause(); }catch(e){}
+  try{ S.actx&&S.actx.close(); }catch(e){}
+  S.duration=S.series.length? S.series[S.series.length-1].t : now();
+  if(!S.baseReady) finalizeBase();
+  setRun(false);
+  status('Zastavené'); buildReport(); showTab('report');
+}
+
+/* =====================================================================
+   CLAUDE API
+   ===================================================================== */
+/* =====================================================================
+   AI POSKYTOVATELIA (v2.2) – Gemini, Claude, OpenAI, Grok, Mistral, DeepSeek, OpenRouter
+   zoznam modelov sa berie živo z API, opakovanie s oneskorením, záložný model a záložný poskytovateľ
+   ===================================================================== */
+const PROVS={
+  gemini:    {name:'Google Gemini',   ks:'ab_gkey', vision:true,  ph:'AIza…',   hint:'Zadarmo: aistudio.google.com → „Get API key“.'},
+  claude:    {name:'Anthropic Claude',ks:'ab_key',  vision:true,  ph:'sk-ant-…',hint:'console.anthropic.com → API keys (platené).'},
+  openai:    {name:'OpenAI (ChatGPT)',ks:'ab_okey', vision:true,  ph:'sk-…',    hint:'platform.openai.com/api-keys (platené; predplatné ChatGPT Plus API kľúč nezahŕňa).'},
+  xai:       {name:'xAI Grok',        ks:'ab_xkey', vision:true,  ph:'xai-…',   hint:'console.x.ai → API Keys (platené).'},
+  mistral:   {name:'Mistral',         ks:'ab_mkey', vision:true,  ph:'API kľúč',hint:'console.mistral.ai → API keys (má bezplatnú úroveň).'},
+  deepseek:  {name:'DeepSeek',        ks:'ab_dkey', vision:false, ph:'sk-…',    hint:'platform.deepseek.com → API keys (lacné; číta len text, screenshoty nie).'},
+  openrouter:{name:'OpenRouter',      ks:'ab_rkey', vision:true,  ph:'sk-or-…', hint:'openrouter.ai/keys – jeden kľúč na stovky modelov, aj bezplatné (:free).'}
+};
+const PORDER_DEF=['gemini','claude','openai','xai','mistral','deepseek','openrouter'];
+const DEFAULT_MODELS={
+  gemini:['gemini-flash-latest','gemini-2.5-flash','gemini-2.5-flash-lite'],
+  claude:['claude-sonnet-4-5','claude-haiku-4-5','claude-3-5-haiku-latest'],
+  openai:['gpt-4o-mini','gpt-4.1-mini','gpt-4o'],
+  xai:['grok-4-fast','grok-3-mini'],
+  mistral:['mistral-small-latest','mistral-medium-latest'],
+  deepseek:['deepseek-chat','deepseek-reasoner'],
+  openrouter:['openrouter/auto','google/gemini-2.5-flash','openai/gpt-4o-mini']
+};
+const AIT={backoff:[1500,3500],timeout:60000,testTimeout:25000,listTimeout:10000,budget:180000,testBudget:60000};
+let REQ_TIMEOUT=AIT.timeout;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let LAST_AI=null;
+
+/* ---- úložisko ---- */
+(function migrateAI(){ // staré polia (v2.1) → nové; pôvodné predvolené názvy = Auto
+  try{
+    const gm=store('ab_gmodel'); if(gm&&gm!=='gemini-flash-latest'&&!store('ab_mx_gemini')) store('ab_mx_gemini',gm);
+    const cm=store('ab_model'); if(cm&&cm!=='claude-sonnet-5-5'&&!store('ab_mx_claude')) store('ab_mx_claude',cm);
+  }catch(e){}
+})();
+const pKey=p=>(store(PROVS[p].ks)||'').trim();
+const pSel=p=>store('ab_ms_'+p)||'';
+const pOvr=p=>(store('ab_mx_'+p)||'').trim();
+function pOrder(){ let o=null; try{ o=JSON.parse(store('ab_order')||'null'); }catch(e){} o=Array.isArray(o)?o.filter(x=>PROVS[x]):[]; for(const p of PORDER_DEF) if(!o.includes(p)) o.push(p); return o; }
+const activeProvs=()=>pOrder().filter(p=>pKey(p));
+function getKey(){ return activeProvs().length?'1':''; }
+
+/* ---- chyby ---- */
+class AIErr extends Error{ constructor(kind,status,raw,retryAfter){ super(kind); this.kind=kind; this.status=status||0; this.raw=String(raw||'').slice(0,300); this.retryAfter=retryAfter||0; } }
+const KIND_SK={net:'bez spojenia (alebo ho zablokovala sieť)',timeout:'vypršal čas odpovede',budget:'neskúšané – vypršal celkový čas',auth:'neplatný alebo nepovolený API kľúč',credit:'nedostatok kreditu na účte',
+  model:'model nie je dostupný',quota:'vyčerpaný limit / kvóta',rate:'príliš veľa požiadaviek (limit)',busy:'služba je preťažená',bad:'služba požiadavku odmietla',empty:'AI nevrátila žiadny text',other:'neznáma chyba'};
+const RETRYABLE=new Set(['net','timeout','busy','rate']);
+function rawMsg(j){ if(!j) return ''; const e=j.error; return (e&&typeof e==='object'?(e.message||e.status||''):(typeof e==='string'?e:''))||j.message||j.detail||''; }
+function errFrom(status,j,r){
+  const raw=rawMsg(j); let kind='other';
+  if(status===401||status===403) kind='auth';
+  else if(status===402) kind='credit';
+  else if(status===404) kind='model';
+  else if(status===429) kind=(/quota|billing|insufficient|credit|exceeded your current/i.test(raw)&&!/rate.?limit|per minute|too many/i.test(raw))?'quota':'rate';
+  else if(status===408||status===500||status===502||status===503||status===504||status===529) kind='busy';
+  else if(status===400) kind=/model/i.test(raw)?'model':'bad';
+  let ra=0; try{ const h=r&&r.headers&&r.headers.get&&r.headers.get('retry-after'); if(h) ra=Math.min(8000,(+h||0)*1000); }catch(e){}
+  return new AIErr(kind,status,raw,ra);
+}
+async function fetchJ(url,opts,ms){
+  const ac=new AbortController(); let timedOut=false;
+  const tm=setTimeout(()=>{ timedOut=true; try{ ac.abort(new Error('timeout')); }catch(e){ ac.abort(); } },ms||REQ_TIMEOUT);
+  try{ const r=await fetch(url,Object.assign({},opts,{signal:ac.signal})); const j=await r.json().catch(()=>null); return {r,j}; }
+  catch(e){
+    const aborted=timedOut||(e&&(e.name==='AbortError'||e.name==='TimeoutError'))||/abort/i.test(String(e&&e.message||''));
+    throw new AIErr(aborted?'timeout':'net',0,aborted?'':(e&&e.message));
+  }
+  finally{ clearTimeout(tm); }
+}
+
+/* ---- zoznamy modelov ---- */
+const verNum=id=>{ const m=String(id).match(/(\d+(?:\.\d+)?)/); return m?parseFloat(m[1]):0; };
+const dated=id=>/-(\d{4}-\d{2}-\d{2}|\d{8}|\d{4})$/.test(id);
+const OAI_PREF=[/^gpt-5(\.\d+)?-mini$/,/^gpt-4\.1-mini$/,/^gpt-4o-mini$/,/^gpt-5(\.\d+)?$/,/^gpt-4\.1$/,/^gpt-4o$/,/^chatgpt-4o-latest$/,/^o4-mini$/,/^o3-mini$/];
+const OR_PREF=['openrouter/auto','google/gemini-2.5-flash','openai/gpt-4o-mini','anthropic/claude-sonnet-4.5','anthropic/claude-haiku-4.5','deepseek/deepseek-chat','x-ai/grok-4-fast','mistralai/mistral-small-3.2-24b-instruct'];
+function rankScore(p,m){
+  const id=m.id.toLowerCase();
+  if(p==='gemini'){ const tier=/lite/.test(id)?45:/flash/.test(id)?60:/pro/.test(id)?50:20; return tier+verNum(id.replace(/^gemini-/,''))*2+(/latest/.test(id)?4:0)-(/preview|exp/.test(id)?12:0)-(/thinking/.test(id)?5:0); }
+  if(p==='claude'){ const tier=/sonnet/.test(id)?300:/haiku/.test(id)?200:/opus/.test(id)?100:0; return tier+(m.c||0)/1e12; }
+  if(p==='openai'){ let s=0; for(let i=0;i<OAI_PREF.length;i++) if(OAI_PREF[i].test(id)){ s=1000-i*10; break; } return s-(dated(id)?5:0); }
+  if(p==='xai'){ return (/fast/.test(id)?30:0)+(/mini/.test(id)?10:0)+(/non-reasoning/.test(id)?8:0)+verNum(id.replace(/^grok-/,''))*5-(/code/.test(id)?15:0)-(dated(id)?5:0); }
+  if(p==='mistral'){ if(/^mistral-small-latest$/.test(id)) return 90; if(/^mistral-medium-latest$/.test(id)) return 85; if(/^mistral-large-latest$/.test(id)) return 80; if(/^pixtral-large-latest$/.test(id)) return 70; return /latest$/.test(id)?50:10; }
+  if(p==='deepseek'){ return id==='deepseek-chat'?100:id==='deepseek-reasoner'?90:10; }
+  if(p==='openrouter'){ const i=OR_PREF.indexOf(id); return (i>=0?1000-i*10:0)-(/:free$/.test(id)?500:0); }
+  return 0;
+}
+const rankList=(p,list)=>list.slice().sort((a,b)=>(rankScore(p,b)-rankScore(p,a))||(b.id<a.id?-1:b.id>a.id?1:0));
+async function listModels(p,key){
+  const out=[]; const T=AIT.listTimeout;
+  if(p==='gemini'){
+    let tok='';
+    for(let i=0;i<4;i++){
+      const {r,j}=await fetchJ('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key)+(tok?'&pageToken='+encodeURIComponent(tok):''),{},T);
+      if(!r.ok) throw errFrom(r.status,j,r);
+      for(const m of (j&&j.models||[])){
+        const id=String(m.name||'').replace(/^models\//,''); if(!id) continue;
+        if(!(m.supportedGenerationMethods||[]).includes('generateContent')) continue;
+        if(/(tts|image|embedding|aqa|imagen|veo|live|audio|robotics|computer-use|learnlm|gemma|deep-research|banana|omni)/i.test(id)) continue;
+        out.push({id,v:true});
+      }
+      tok=j&&j.nextPageToken; if(!tok) break;
+    }
+  } else if(p==='claude'){
+    const {r,j}=await fetchJ('https://api.anthropic.com/v1/models?limit=100',{headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}},T);
+    if(!r.ok) throw errFrom(r.status,j,r);
+    for(const m of (j&&j.data||[])) out.push({id:m.id,v:true,c:Date.parse(m.created_at)||0});
+  } else {
+    const base={openai:'https://api.openai.com/v1',xai:'https://api.x.ai/v1',mistral:'https://api.mistral.ai/v1',deepseek:'https://api.deepseek.com/v1',openrouter:'https://openrouter.ai/api/v1'}[p];
+    const headers=key?{authorization:'Bearer '+key}:{};
+    const {r,j}=await fetchJ(base+'/models',{headers},T);
+    if(!r.ok) throw errFrom(r.status,j,r);
+    for(const m of (j&&j.data||[])){
+      const id=String(m.id||''); if(!id) continue;
+      if(p==='openai'){
+        if(!/^(gpt-|o\d|chatgpt-)/.test(id)||/(instruct|embedding|audio|realtime|tts|whisper|transcribe|image|search|moderation|codex|dall|davinci|babbage|computer-use|deep-research|diarize|sora|oss|safeguard)/.test(id)) continue;
+        out.push({id,v:/^(gpt-4o|gpt-4\.1|gpt-4\.5|gpt-5|gpt-4-turbo|chatgpt-4o|o1(?!-mini|-preview)|o3(?!-mini)|o4)/.test(id)});
+      } else if(p==='xai'){
+        if(/image|imagine|video|embed|aurora/i.test(id)) continue;
+        out.push({id,v:/vision|grok-4|grok-[5-9]/.test(id)&&!/code/.test(id)});
+      } else if(p==='mistral'){
+        if(m.capabilities&&m.capabilities.completion_chat===false) continue;
+        if(/embed|moderation|ocr|voxtral|transcribe/i.test(id)) continue;
+        if(out.some(x=>x.id===id)) continue;
+        out.push({id,v:!!(m.capabilities&&m.capabilities.vision)});
+      } else if(p==='deepseek'){
+        out.push({id,v:false});
+      } else if(p==='openrouter'){
+        const a=m.architecture||{}; if(a.output_modalities&&!a.output_modalities.includes('text')) continue;
+        out.push({id,v:id==='openrouter/auto'||!!(a.input_modalities&&a.input_modalities.includes('image'))});
+      }
+    }
+  }
+  if(!out.length) throw new AIErr('other',0,'Poskytovateľ nevrátil žiadne použiteľné modely.');
+  return rankList(p,out); // v dropdowne je najlepší hore
+}
+const MLERR={};
+function mlCached(p){ try{ const o=JSON.parse(store('ab_ml_'+p)||'null'); return o&&Array.isArray(o.list)?o:null; }catch(e){ return null; } }
+async function getModelList(p,force,keyOverride){
+  const c=mlCached(p), key=keyOverride!=null?keyOverride:pKey(p);
+  if(c&&!force&&Date.now()-c.t<12*3600e3) return c.list;
+  if(!key&&p!=='openrouter') return c?c.list:null;
+  try{ const list=await listModels(p,key); store('ab_ml_'+p,JSON.stringify({t:Date.now(),list})); MLERR[p]=''; return list; }
+  catch(e){ MLERR[p]=aiErrText(e); return c?c.list:null; }
+}
+function aiErrText(e){ if(!(e instanceof AIErr)) return String(e&&e.message||e); return (KIND_SK[e.kind]||'chyba')+(e.status?' ('+e.status+')':'')+(e.raw&&e.kind!=='net'&&e.kind!=='timeout'?' – '+e.raw.slice(0,90):''); }
+const STABLE_FIRST={gemini:['gemini-flash-latest'],claude:['claude-sonnet-4-5','claude-sonnet-4-6'],openai:['gpt-4o-mini','gpt-4.1-mini'],xai:['grok-4-fast-non-reasoning','grok-4-fast'],mistral:['mistral-small-latest'],deepseek:['deepseek-chat'],openrouter:['openrouter/auto','google/gemini-2.5-flash']};
+async function candidateModels(p,needVision){
+  const out=[]; const pin=pOvr(p)||pSel(p);
+  const list=await getModelList(p,false);
+  const info=list&&list.find(m=>m.id===pin);
+  if(pin&&!(needVision&&info&&info.v===false)) out.push(pin);
+  let auto=list&&list.length? list.filter(m=>rankScore(p,m)>-1000) : DEFAULT_MODELS[p].map(id=>({id,v:PROVS[p].vision}));
+  if(needVision) auto=auto.filter(m=>m.v!==false);
+  if(!pin){ // Auto: najprv odporúčaný/stabilný model poskytovateľa, až potom ostatné (najnovšie môžu byť náhľadové alebo „premýšľajúce“ a pomalé)
+    for(const id of (STABLE_FIRST[p]||[])){ const m=auto.find(x=>x.id===id); if(m&&!out.includes(id)){ out.push(id); break; } }
+  }
+  for(const m of auto){ if(!out.includes(m.id)) out.push(m.id); if(out.length>=4) break; }
+  return out;
+}
+
+/* ---- volanie jedného poskytovateľa ---- */
+function toOAIContent(prompt){
+  if(!Array.isArray(prompt)) return prompt;
+  return prompt.map(b=>b.type==='image'?{type:'image_url',image_url:{url:'data:'+b.source.media_type+';base64,'+b.source.data}}:{type:'text',text:b.text});
+}
+async function callProvider(p,model,key,prompt,maxTokens){
+  const mt=maxTokens||2500;
+  if(p==='gemini'){
+    const blocks=Array.isArray(prompt)?prompt:[{type:'text',text:prompt}];
+    const parts=blocks.map(b=>b.type==='image'?{inline_data:{mime_type:b.source.media_type,data:b.source.data}}:{text:b.text});
+    const {r,j}=await fetchJ('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{maxOutputTokens:Math.max(8192,mt*3),temperature:.2}})});
+    if(!r.ok) throw errFrom(r.status,j,r);
+    const c=j&&j.candidates&&j.candidates[0];
+    const txt=c&&c.content&&c.content.parts? c.content.parts.filter(x=>!x.thought).map(x=>x.text||'').join('') : '';
+    if(!txt.trim()) throw new AIErr('empty',200,c&&c.finishReason||(j&&j.promptFeedback&&j.promptFeedback.blockReason)||'');
+    return txt;
+  }
+  if(p==='claude'){
+    const {r,j}=await fetchJ('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model,max_tokens:mt,messages:[{role:'user',content:prompt}]})});
+    if(!r.ok) throw errFrom(r.status,j,r);
+    const txt=(j&&j.content||[]).map(c=>c.text||'').join('');
+    if(!txt.trim()) throw new AIErr('empty',200,j&&j.stop_reason||'');
+    return txt;
+  }
+  const base={openai:'https://api.openai.com/v1',xai:'https://api.x.ai/v1',mistral:'https://api.mistral.ai/v1',deepseek:'https://api.deepseek.com/v1',openrouter:'https://openrouter.ai/api/v1'}[p];
+  const body={model,messages:[{role:'user',content:toOAIContent(prompt)}]};
+  const reasoning=/^(gpt-5|o\d)/.test(model)||/reasoner/.test(model);
+  if(p==='openai') body.max_completion_tokens=reasoning?Math.max(4096,mt*4):mt; else body.max_tokens=reasoning?Math.max(4096,mt*3):mt;
+  const headers={'content-type':'application/json',authorization:'Bearer '+key};
+  if(p==='openrouter') headers['X-Title']='Analyzator';
+  const {r,j}=await fetchJ(base+'/chat/completions',{method:'POST',headers,body:JSON.stringify(body)});
+  if(!r.ok) throw errFrom(r.status,j,r);
+  const ch=j&&j.choices&&j.choices[0]; let c=ch&&ch.message&&ch.message.content;
+  if(Array.isArray(c)) c=c.map(x=>x.text||'').join('');
+  if(!c||!String(c).trim()){ if(j&&j.error) throw errFrom(r.status===200?500:r.status,j,r); throw new AIErr('empty',200,ch&&ch.finish_reason||''); }
+  return String(c);
+}
+
+/* ---- hlavná funkcia: opakovanie → záložný model → záložný poskytovateľ ---- */
+let toastT=0;
+function aiToast(msg,ms){ const el=document.getElementById('aiToast'); if(!el) return; clearTimeout(toastT); if(!msg){ el.style.display='none'; return; } el.textContent='🧠 '+msg; el.style.display='block'; if(ms) toastT=setTimeout(()=>{ el.style.display='none'; },ms); }
+function formatFail(log,skipped){
+  const seen=new Map(); for(const x of log) seen.set(x.p+'|'+x.model,x);
+  const lines=[...seen.values()].map(x=>'• '+PROVS[x.p].name+' · '+x.model+': '+aiErrText(new AIErr(x.kind,x.status,x.raw)));
+  const kinds=new Set(log.map(x=>x.kind)); let tip='';
+  if([...kinds].every(k=>k==='busy'||k==='rate'||k==='net'||k==='timeout')) tip='\nSkús o chvíľu znova, alebo pridaj ďalšieho poskytovateľa v Nastaveniach (záložná AI sa použije automaticky).';
+  else if(kinds.has('auth')) tip='\nSkontroluj API kľúč v Nastaveniach.';
+  return 'Žiadna AI neodpovedala:\n'+lines.join('\n')+tip+(skipped&&skipped.length?'\n(Bez podpory obrázkov sa nepoužili: '+skipped.map(p=>PROVS[p].name).join(', ')+'.)':'');
+}
+async function askAI(prompt,maxTokens,opts){
+  opts=opts||{};
+  const needVision=Array.isArray(prompt)&&prompt.some(b=>b.type==='image');
+  let provs=opts.only?[opts.only]:activeProvs(); const skipped=[];
+  if(!provs.length) throw new Error('Chýba API kľúč – nastav aspoň jednu AI v Nastaveniach (Gemini má bezplatnú úroveň).');
+  if(needVision){
+    for(const p of provs) if(!PROVS[p].vision) skipped.push(p);
+    provs=provs.filter(p=>PROVS[p].vision);
+    if(!provs.length) throw new Error('Na čítanie screenshotov treba AI s podporou obrázkov (Gemini, Claude, OpenAI, Grok, Mistral, OpenRouter). '+skipped.map(p=>PROVS[p].name).join(', ')+' číta len text – pridaj ďalšieho poskytovateľa v Nastaveniach.');
+  }
+  const status=opts.onStatus||(m=>aiToast(m)); const log=[];
+  const isTest=!!opts.test, t0=Date.now(), budget=isTest?AIT.testBudget:AIT.budget, reqT=isTest?AIT.testTimeout:AIT.timeout;
+  const left=()=>budget-(Date.now()-t0);
+  let stopAll=false, timedOutCount=0;
+  for(const p of provs){
+    if(stopAll) break;
+    const key=pKey(p); let dead=false; timedOutCount=0;
+    const models=await candidateModels(p,needVision);
+    for(let mi=0;mi<models.length&&!dead&&!stopAll;mi++){
+      const model=models[mi], attempts=mi===0?3:2;
+      for(let a=0;a<attempts;a++){
+        const rem=left();
+        if(rem<Math.min(6000,reqT/2)){ stopAll=true; log.push({p,model,kind:'budget',status:0,raw:''}); break; }
+        REQ_TIMEOUT=Math.max(200,Math.min(reqT,rem));
+        const tReq=Date.now();
+        let tick=setInterval(()=>{ const sec=Math.round((Date.now()-tReq)/1000); if(sec>=4) status('Čakám na '+PROVS[p].name+' · '+model+'… ('+sec+' s)'); },3000);
+        status(PROVS[p].name+' · '+model+(a?' – pokus '+(a+1)+'/'+attempts:'')+(log.some(x=>x.p!==p||x.model!==model)?' (záloha)':'')+'…');
+        try{
+          const text=await callProvider(p,model,key,prompt,maxTokens);
+          clearInterval(tick);
+          LAST_AI={prov:p,model,fallback:log.some(x=>x.p!==p||x.model!==model),log:log.slice()}; aiToast(null); return text;
+        }catch(e){
+          clearInterval(tick);
+          const err=e instanceof AIErr?e:new AIErr('other',0,e&&e.message);
+          log.push({p,model,kind:err.kind,status:err.status,raw:err.raw});
+          if(err.kind==='auth'||err.kind==='credit'){ dead=true; break; }
+          if(err.kind==='timeout'){ // ten istý model už neopakujeme – ideme na ďalší model; po 2 vypršaniach u poskytovateľa na ďalšieho poskytovateľa
+            timedOutCount++; if(timedOutCount>=2) dead=true;
+            status(PROVS[p].name+' · '+model+': '+KIND_SK.timeout+', skúšam ďalší model…'); break; }
+          if(RETRYABLE.has(err.kind)&&a<attempts-1){ const w=Math.max(err.retryAfter||0,AIT.backoff[Math.min(a,AIT.backoff.length-1)]); status(PROVS[p].name+': '+(KIND_SK[err.kind]||'chyba')+', skúšam znova o '+Math.round(w/100)/10+' s…'); await sleep(w); continue; }
+          break;
+        }
+      }
+    }
+  }
+  aiToast(null);
+  const msg=formatFail(log,skipped);
+  throw new Error(stopAll?msg+'\nCelkový čas čakania ('+Math.round(budget/1000)+' s) vypršal – skús to o chvíľu znova.':msg);
+}
+const askClaude=askAI; // spätná kompatibilita
+function aiTagText(){
+  if(!LAST_AI) return '';
+  let t=PROVS[LAST_AI.prov].name+' · '+LAST_AI.model;
+  if(LAST_AI.fallback){ const f=[...new Set(LAST_AI.log.map(x=>PROVS[x.p].name+' '+x.model+' ('+(KIND_SK[x.kind]||'chyba')+')'))]; t+=' – záloha po výpadku: '+f.slice(-2).join(', '); }
+  return t;
+}
+const aiBadge=()=>LAST_AI?'<div class="muted" style="font-size:12px;margin-top:10px">🧠 Odpovedala: <b>'+esc(aiTagText())+'</b></div>':'';
+
+/* ---- UI nastavení ---- */
+function fillModels(p,list){
+  const sel=$('#pmodel'), cur=pSel(p); const ids=new Set();
+  let h='<option value="">Auto – vyberie najlepší dostupný'+(list&&list.length?' ('+list.length+' modelov)':'')+'</option>';
+  for(const m of (list||[])){ ids.add(m.id); h+='<option value="'+esc(m.id)+'">'+esc(m.id)+(m.v===false?' · len text':'')+'</option>'; }
+  if(cur&&!ids.has(cur)) h+='<option value="'+esc(cur)+'">'+esc(cur)+'</option>';
+  sel.innerHTML=h; sel.value=cur;
+}
+function pinfoSet(p,extra){
+  const P=PROVS[p], c=mlCached(p);
+  $('#pinfo').innerHTML=(P.vision?'✔ vie čítať screenshoty':'⚠ číta len text – screenshoty nečíta')+' · '+esc(P.hint)+(c?'<br>Modely načítané '+esc(new Date(c.t).toLocaleString('sk-SK')):'')+(extra?'<br>'+extra:'');
+}
+function loadProvForm(p){
+  $('#pkey').value=pKey(p); $('#pkey').placeholder=PROVS[p].name+' API kľúč ('+PROVS[p].ph+')';
+  $('#pmodelx').value=pOvr(p); const c=mlCached(p); fillModels(p,c&&c.list); pinfoSet(p); $('#keyState').textContent=pKey(p)?'kľúč uložený':'';
+}
+async function refreshModels(p,keyOverride,quiet){
+  const key=keyOverride!=null?keyOverride:$('#pkey').value.trim();
+  if(!key&&p!=='openrouter'){ if(!quiet) pinfoSet(p,'Zadaj API kľúč – potom sa načíta zoznam modelov.'); return null; }
+  pinfoSet(p,'⏳ Načítavam zoznam modelov…');
+  const list=await getModelList(p,true,key);
+  if($('#prov').value!==p) return list;
+  fillModels(p,list);
+  pinfoSet(p,MLERR[p]?'⚠ Zoznam modelov sa nepodarilo načítať: '+esc(MLERR[p])+(list?' (zobrazený starší).':'. Použije sa automatický výber.'):'✅ Načítaných '+(list||[]).length+' modelov.');
+  return list;
+}
+function renderOrder(){
+  const o=pOrder();
+  $('#provOrder').innerHTML=o.map((p,i)=>'<div class="ordrow"><span class="on">'+(i+1)+'.</span><b>'+esc(PROVS[p].name)+'</b><em style="color:'+(pKey(p)?'#34D399':'var(--m)')+'">'+(pKey(p)?'kľúč ✔':'bez kľúča')+(PROVS[p].vision?'':' · len text')+'</em><span class="ordbtn"><button data-mv="up" data-p="'+p+'"'+(i?'':' disabled')+'>▲</button><button data-mv="down" data-p="'+p+'"'+(i<o.length-1?'':' disabled')+'>▼</button></span></div>').join('');
+}
+function saveProvForm(){
+  const p=$('#prov').value; store(PROVS[p].ks,$('#pkey').value.trim()); store('ab_ms_'+p,$('#pmodel').value); store('ab_mx_'+p,$('#pmodelx').value.trim()); store('ab_prov',p);
+  renderOrder(); $('#keyState').textContent='uložené';
+}
+(function initAIUI(){
+  const sel=$('#prov'); sel.innerHTML=PORDER_DEF.map(p=>'<option value="'+p+'">'+esc(PROVS[p].name)+'</option>').join('');
+  const first=store('ab_prov'); sel.value=(first&&PROVS[first])?first:(activeProvs()[0]||'gemini');
+  loadProvForm(sel.value); renderOrder();
+  sel.onchange=()=>{ store('ab_prov',sel.value); loadProvForm(sel.value); const c=mlCached(sel.value); if(pKey(sel.value)&&(!c||Date.now()-c.t>12*3600e3)) refreshModels(sel.value,null,true); };
+  let deb=0; const kick=()=>{ clearTimeout(deb); deb=setTimeout(()=>{ if($('#pkey').value.trim().length>=10) refreshModels($('#prov').value); },700); };
+  $('#pkey').addEventListener('input',kick); $('#pkey').addEventListener('change',()=>{ clearTimeout(deb); refreshModels($('#prov').value); });
+  $('#pshow').onclick=()=>{ const k=$('#pkey'); k.type=k.type==='password'?'text':'password'; };
+  $('#prefresh').onclick=()=>refreshModels($('#prov').value);
+  $('#saveKey').onclick=()=>{ saveProvForm(); };
+  $('#testKey').onclick=async()=>{
+    saveProvForm(); const p=$('#prov').value; const ks=$('#keyState');
+    if(!pKey(p)){ ks.textContent='❌ Najprv zadaj API kľúč.'; return; }
+    ks.textContent='⏳ testujem…';
+    await refreshModels(p,null,true);
+    try{ const r=await askAI('Odpovedz jediným slovom: funguje',50,{only:p,test:true,onStatus:m=>{ ks.textContent='⏳ '+m; }}); ks.textContent='✅ '+r.trim().slice(0,30)+' – odpovedal '+PROVS[LAST_AI.prov].name+' · '+LAST_AI.model+(LAST_AI.fallback?' (záložný model)':''); }
+    catch(e){ ks.textContent='❌ '+e.message; }
+  };
+  $('#provOrder').addEventListener('click',e=>{ const b=e.target.closest('button[data-mv]'); if(!b) return; const o=pOrder(), i=o.indexOf(b.dataset.p), j=i+(b.dataset.mv==='up'?-1:1); if(i<0||j<0||j>=o.length) return; [o[i],o[j]]=[o[j],o[i]]; store('ab_order',JSON.stringify(o)); renderOrder(); });
+  if(activeProvs().length){ const p=sel.value; const c=mlCached(p); if(pKey(p)&&(!c||Date.now()-c.t>12*3600e3)) setTimeout(()=>refreshModels(p,null,true),1500); }
+})();
+
+const AI_RULES=`Pravidlá: Nevynášaj verdikt „klame/neklame“ – na to nie je dostatočný podklad. Hľadaj iba to, čo je v texte doložiteľné: vnútorné rozpory, zmeny verzie príbehu, vyhýbanie sa priamej odpovedi, chýbajúce overiteľné detaily tam, kde by sa dali čakať, nepravdepodobnosti. Pri každom bode cituj krátko príslušné výroky s časom. Odpovedaj po slovensky.`;
+async function aiLiveTick(){
+  if(!S||!S.running||!$('#aiLive').checked||S.aiBusy||!getKey()) return;
+  if(now()-(S.aiLastT||0)<120) return;
+  if(S.transcript.length-S.aiLastIdx<3) return;
+  S.aiBusy=true; S.aiLastT=now(); const S0=S;
+  const old=S.transcript.slice(0,S.aiLastIdx).map(u=>`[${fmt(u.t)}] ${u.text}`).join('\n')||'(nič)';
+  const neu=S.transcript.slice(S.aiLastIdx).map(u=>`[${fmt(u.t)}] ${u.text}`).join('\n');
+  S.aiLastIdx=S.transcript.length;
+  try{
+    const out=await askClaude(`Si analytik výpovedí. Prepis rozhovoru (strojový, môžu byť chyby a nie je rozlíšené, kto hovorí).\n\nSTARŠIE VÝROKY:\n${old}\n\nNOVÉ VÝROKY:\n${neu}\n\nÚloha: Ak nové výroky odporujú starším alebo menia verziu príbehu, vypíš max. 3 body, každý na 1 riadok, s citáciou. Ak nie, odpovedz presne „Bez rozporov“. ${AI_RULES}`,600);
+    if(S!==S0||!S.running){ S0.aiBusy=false; return; }
+    if(/^\s*bez rozporov/i.test(out)) sysFeed('🧠 AI: bez rozporov v novom úseku. ['+aiTagText()+']');
+    else { addEvent('ai_contra',.8,now(),out.split('\n').filter(Boolean)[0].slice(0,140)); sysFeed('🧠 '+out.replace(/\s+/g,' ').slice(0,400)+' ['+aiTagText()+']'); }
+  }catch(e){ if(S===S0&&S.running) sysFeed('AI: '+e.message); }
+  S0.aiBusy=false;
+}
+
+/* =====================================================================
+   VYHODNOTENIE
+   ===================================================================== */
+const WIN=12;
+function wsum(evs){ return evs.reduce((a,e)=>a+CUES[e.type].w*e.s,0); }
+function buildReport(){
+  const s=S; s.events=(s.events||[]).filter(e=>CUES[e.type]); s.markers=s.markers||[]; s.series=s.series||[];   // oprava: neznámy typ signálu už nezhodí report
+  const dur=s.duration||0, post=s.events.filter(e=>!e.base);
+  const inMarker=t=>s.markers.some(m=>t>=m.t&&t<m.t+WIN);
+  const outside=post.filter(e=>!inMarker(e.t));
+  const outTime=Math.max(20,dur-s.baseEnd-s.markers.length*WIN);
+  const rate=wsum(outside)/outTime;
+  const after=s.series.filter(p=>p.t>=s.baseEnd);
+  const meanIdx=avg(after.map(p=>p.v)), maxIdx=Math.max(0,...after.map(p=>p.v));
+  const clusters=post.filter(e=>e.type==='cluster').length;
+  const lats=s.markers.map(m=>m.latency).filter(x=>x!=null), latMed=median(lats);
+  const mrows=s.markers.map(m=>{
+    const ev=post.filter(e=>e.t>=m.t&&e.t<m.t+WIN);
+    const ratio=(wsum(ev)+.05)/(rate*WIN+.25);
+    const ans=(s.transcript||[]).filter(u=>u.t>=m.t-1&&u.t<m.t+WIN).map(u=>u.text).join(' ');
+    return {m,ev,ratio,ans};
+  });
+  const ranked=[...mrows].sort((a,b)=>b.ratio-a.ratio);
+  const peaks=[]; const ser=after;
+  for(let i=1;i<ser.length-1;i++){ const p=ser[i]; if(p.v>=40 && p.v>=ser[i-1].v && p.v>=ser[i+1].v && !peaks.some(q=>Math.abs(q.t-p.t)<15)) peaks.push(p); }
+  peaks.sort((a,b)=>b.v-a.v); const topPeaks=peaks.slice(0,5).sort((a,b)=>a.t-b.t);
+  const byType={}, byGroup={}; let tot=0;
+  for(const e of post){ const w=CUES[e.type].w*e.s; (byType[e.type]=byType[e.type]||{n:0,s:0}); byType[e.type].n++; byType[e.type].s+=w; const g=CUES[e.type].g; if(g!=='zhluk'){ byGroup[g]=(byGroup[g]||0)+w; tot+=w; } }
+  const L=levelOf(meanIdx);
+  const chips=evs=>{ const c={}; evs.forEach(e=>c[e.type]=(c[e.type]||0)+1); return Object.entries(c).map(([k,n])=>`<span class="chip"><i style="background:${GROUPS[CUES[k].g].color}"></i>${esc(CUES[k].label)}${n>1?' ×'+n:''}</span>`).join('')||'<span class="muted" style="font-size:12px">žiadne signály</span>'; };
+  const vcol=r=>r.ratio>=2.5?'#F43F5E':r.ratio>=1.5?'#FBBF24':'#34D399';
+  const vtxt=r=>r.ratio>=2.5?'výrazná reakcia':r.ratio>=1.5?'zvýšená reakcia':'v norme';
+  const img=renderFullTimeline();
+  const follow=[];
+  for(const r of ranked.filter(r=>r.ratio>=1.5).slice(0,4)){
+    const types=new Set(r.ev.map(e=>e.type));
+    let q=`<b>Otázka ${r.m.n}${r.m.q?' – „'+esc(r.m.q)+'“':''}:</b> `;
+    if(types.has('low_detail')) q+='odpoveď bola chudobná na detaily – pýtaj sa na overiteľné veci (kto, kde presne, čo sa dá overiť). ';
+    if(types.has('hedge')||types.has('qualifier')) q+='odpoveď bola neistá alebo „zosilnená“ – polož ju o pár dní inak a porovnaj. ';
+    if(types.has('deflect')) q+='odpoveď sa vyhla otázke – zopakuj ju doslova. ';
+    if(types.has('incongruent')) q+='slová a gestá si protirečili – vráť sa k tomu. ';
+    q+='Skús spätné rozprávanie („od konca“) a nečakanú detailnú otázku.';
+    follow.push(q);
+  }
+  if(!follow.length) follow.push('Žiadna označená otázka nevyvolala výrazne zvýšenú reakciu oproti normálu.'+(s.markers.length?'':' Nabudúce označuj kľúčové otázky tlačidlom ⚑ – bez nich sa reakcie nedajú porovnať.'));
+  const headline= ranked[0]&&ranked[0].ratio>=2.5 ? `Najsilnejšia reakcia pri otázke ${ranked[0].m.n}` : topPeaks.length ? `Najvýraznejší moment v čase ${fmt(peaks[0].t)}` : 'Bez výrazných reakcií';
+  const srcName=({cam:'Kamera',screen:'Videohovor (PC)',file:'Video súbor',call:'WhatsApp / videohovor'})[s.source]||'Relácia';
+  const qconf=m=>{ const cs=(s.confSeries||[]).filter(p=>p.t>=m.t&&p.t<m.t+WIN); const parts=[]; if(cs.length) parts.push('spoľahlivosť '+Math.round(avg(cs.map(p=>p.v)))+' %'); if(m.t<s.baseEnd) parts.push('pred dokončením baseline'); return parts.length?' · '+parts.join(' · '):''; };
+  const cAfter=(s.confSeries||[]).filter(p=>p.t>=s.baseEnd), confAvg=cAfter.length?Math.round(avg(cAfter.map(p=>p.v))):null;
+  const tile=(ic,k,v,sub,col)=>`<div class="stat"><div class="si" style="${col?`background:${col}22;color:${col}`:''}">${icon(ic)}</div><div class="k">${k}</div><div class="big">${v}</div><div class="sub">${sub}</div></div>`;
+  let talk='';
+  if(s.talk){ const tr=s.talk.remote, ts=s.talk.self, T=Math.max(1,tr+ts), pr=tr/T*100, C=2*Math.PI*42;
+    talk=`<div class="card"><h3><span class="ic">${icon('users')}</span>Kto koľko hovoril<small>podľa pohybu úst</small></h3>
+    <div class="donut"><div class="sc" style="width:120px;height:120px"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="#22D3EE" stroke-width="12" fill="none"/><circle cx="50" cy="50" r="42" stroke="#6E8BFF" stroke-width="12" fill="none" stroke-dasharray="${(pr/100*C).toFixed(1)} ${C.toFixed(1)}"/></svg><b style="font-size:18px">${Math.round(pr)}%</b></div>
+    <div class="legend"><div><span class="dot" style="background:#6E8BFF"></span>Druhá osoba <b>${fmt(tr)}</b></div><div><span class="dot" style="background:#22D3EE"></span>Ty <b>${fmt(ts)}</b>${ts<1?' <span class="muted">(náhľad nerozpoznaný)</span>':''}</div>
+    <div><span class="dot" style="background:${s.audioOk?'#34D399':'#7D879C'}"></span>Zvuk hovoru: <b>${s.audioOk?'analyzovaný':'blokovaný Androidom'}</b></div></div></div>
+    <p class="muted" style="font-size:12px;margin:10px 0 0">Latencia pri otázkach = čas od ⚑ po začiatok pohybu úst druhej osoby.</p></div>`; }
+  const groupsHtml=Object.entries(byGroup).sort((a,b)=>b[1]-a[1]).map(([g,w])=>{ const p=Math.round(100*w/Math.max(tot,1e-9)); const G=GROUPS[g];
+    return `<div class="bl"><b><span class="dot" style="background:${G.color}"></span>${G.label}</b><div class="mbar" style="height:10px"><div style="width:${p}%;background:linear-gradient(90deg,${G.color}99,${G.color})"></div></div><em>${p} %</em></div>`; }).join('')||'<p class="muted">Žiadne signály po kalibrácii.</p>';
+
+  const html=`
+  <div class="card"><div class="hero">
+    <div class="ring" style="width:168px;height:168px">${svgRing(meanIdx,120,11,L.c)}<div class="ctr"><div><b style="color:${L.c}">${Math.round(meanIdx)}<small>%</small></b><span>priemerná intenzita</span></div></div></div>
+    <div><div class="muted" style="font-size:12px;font-weight:600">${srcName} · ${s.started.toLocaleString('sk-SK')}</div>
+      <div style="font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:4px">${headline}</div>
+      <span class="verdict" style="background:${L.c}22;color:${L.c}"><span class="dot" style="background:${L.c};margin:0"></span>Celková úroveň: ${L.t}</span>
+      <div class="note">Index meria stresové a nesúladové signály oproti normálu tohto človeka – nie pravdepodobnosť klamstva. Najviac hovorí porovnanie otázok a obsah odpovedí. Zvýšená reakcia znamená „táto téma ho zaťažuje“ – dôvodom môže byť klamstvo, hanba, strach z obvinenia alebo citlivá téma (Othellova chyba).</div></div>
+  </div></div>
+  <div class="grid3" style="margin-bottom:14px">
+    ${tile('clock','Dĺžka',fmt(dur),srcName)}
+    ${tile('activity','Maximum',Math.round(maxIdx)+' %','najvyššia intenzita',levelOf(maxIdx).c)}
+    ${tile('zap','Signály / zhluky',post.length+' / '+clusters,'normál '+(rate*60).toFixed(1)+' b/min','#A78BFA')}
+    ${tile('flag','Kľúčové otázky',s.markers.length,ranked.filter(r=>r.ratio>=2.5).length+' s výraznou reakciou','#FBBF24')}
+    ${tile('shield','Spoľahlivosť',confAvg==null?'–':confAvg+' %','tvár viditeľná, fps, kanály',confAvg==null?null:confAvg>=70?'#34D399':confAvg>=45?'#FBBF24':'#F43F5E')}
+  </div>
+  <div class="disclaimer">${icon('alert')}<div>Všetky signály sú <b>indikátory</b> (stres, záťaž, emócia), nie dôkaz klamstva. Ekman aj Vrij upozorňujú: žiadny znak nie je pre klamstvo špecifický. Rozhoduje overenie faktov.</div></div>
+  ${talk}
+  <div class="card"><h3><span class="ic">${icon('chart')}</span>Priebeh intenzity</h3><img src="${img}" style="width:100%;border-radius:12px;display:block"></div>
+  <div class="card"><h3><span class="ic">${icon('flag')}</span>Kľúčové otázky<small>zoradené podľa reakcie</small></h3>
+  ${s.markers.length? ranked.map(r=>`<div class="q"><div class="qh"><div class="qn" style="background:${vcol(r)}22;color:${vcol(r)}">${r.m.n}</div>
+     <div><div class="qt">${r.m.q?esc(r.m.q):'Otázka '+r.m.n}</div><div class="qm">${fmt(r.m.t)}${qconf(r.m)}${r.m.latency!=null?` · latencia ${r.m.latency.toFixed(1)} s${lats.length>=3&&r.m.latency>latMed*1.8?' ⚠':''}`:''}</div></div>
+     <div class="rt" style="color:${vcol(r)}">${r.ratio.toFixed(1)}×<small>${vtxt(r)}</small></div></div>
+     <div class="hbar"><div style="width:${Math.min(100,r.ratio/4*100)}%;background:linear-gradient(90deg,${vcol(r)}88,${vcol(r)})"></div></div>
+     ${r.ans?`<div class="ans">„${esc(r.ans.slice(0,240))}“</div>`:''}<div>${chips(r.ev)}</div></div>`).join('')
+   :'<div class="empty-st" style="padding:18px">'+icon('flag')+'<b>Žiadne označené otázky</b>Počas rozhovoru označ ⚑ kľúčové otázky – potom sa dajú porovnať.</div>'}</div>
+  <div class="card"><h3><span class="ic">${icon('target')}</span>Odkiaľ signály prichádzali</h3>${groupsHtml}</div>
+  <div class="card"><h3><span class="ic">${icon('zap')}</span>Najvýraznejšie momenty</h3>
+  ${topPeaks.length? topPeaks.map(p=>{ const ev=post.filter(e=>e.t>=p.t-6&&e.t<=p.t+1); const tx=(s.transcript||[]).filter(u=>u.t>=p.t-10&&u.t<=p.t+3).map(u=>u.text).join(' ');
+    return `<div class="q"><div class="qh"><div class="qn" style="background:${levelOf(p.v).c}22;color:${levelOf(p.v).c}">${icon('clock')}</div><div><div class="qt">${fmt(p.t-6)} – ${fmt(p.t+1)}</div><div class="qm">intenzita ${Math.round(p.v)} %</div></div></div>${tx?`<div class="ans">„${esc(tx.slice(0,300))}“</div>`:'<div style="height:8px"></div>'}<div>${chips(ev)}</div></div>`; }).join('')
+  :'<p class="muted" style="margin:0">Žiadny moment neprekročil 40 %.</p>'}</div>
+  <div class="card"><h3><span class="ic" style="background:rgba(52,211,153,.14);color:#34D399">${icon('sparkles')}</span>Čo sa pýtať ďalej</h3>
+    <div style="display:flex;flex-direction:column;gap:8px">${follow.map(f=>`<div class="tactic" style="background:var(--bg2);border-color:var(--line)">${icon('check')}<div>${f}</div></div>`).join('')}</div>
+    <p class="muted" style="font-size:12.5px;margin:10px 0 0">Najspoľahlivejšie je overenie faktov a porovnanie výpovedí v čase. Signály z tváre a hlasu ukazujú, kde hľadať.</p></div>
+  <div class="card"><h3><span class="ic">${icon('list')}</span>Rozpad signálov</h3><table><tr><th>Signál</th><th>Počet</th><th>Váha</th><th>Vedecká podpora</th><th>Čo to znamená</th></tr>
+  ${Object.entries(byType).sort((a,b)=>b[1].s-a[1].s).map(([k,v])=>`<tr><td><span class="dot" style="background:${GROUPS[CUES[k].g].color}"></span>${esc(CUES[k].label)}</td><td>${v.n}</td><td>${CUES[k].w}</td><td class="muted">${esc(CUES[k].ev)}</td><td class="muted">${esc(CUES[k].ex||'')}</td></tr>`).join('')||'<tr><td colspan=4 class="muted">žiadne</td></tr>'}</table></div>
+  <div class="card"><h3><span class="ic">${icon('msg')}</span>Prepis</h3><div class="trans" style="max-height:none">${(s.transcript||[]).length? s.transcript.map(u=>`<div class="bub${u.flags.length?' f':''}"><span class="tm">${fmt(u.t)}</span>${esc(u.text)}${u.flags.length?`<div style="margin-top:5px">${u.flags.map(f=>`<span class="chip">${esc(CUES[f].label)}</span>`).join('')}</div>`:''}</div>`).join(''):(s.source==='call'?'<p class="muted" style="margin:0">Počas WhatsApp hovoru Android neumožňuje prepis reči.</p>':'<p class="muted" style="margin:0">Bez prepisu.</p>')}</div></div>
+  <div id="aiOut"></div>`;
+  $('#report').innerHTML=html;
+  ['expHtml','expJson','rClaude'].forEach(id=>$('#'+id).disabled=false);
+}
+function renderFullTimeline(){
+  const s=S, W=1000,H=380, c=document.createElement('canvas'); c.width=W;c.height=H; const x=c.getContext('2d');
+  const dur=Math.max(s.duration||1,1), X=t=>62+t/dur*(W-82), Y=v=>H-52-(v/100)*(H-84);
+  x.fillStyle='#0B1020'; x.fillRect(0,0,W,H);
+  x.fillStyle='rgba(255,255,255,.05)'; x.fillRect(X(s.baseStart),10,X(Math.min(s.baseEnd,dur))-X(s.baseStart),H-50);
+  x.font='600 20px Inter,system-ui,sans-serif'; x.fillStyle='rgba(255,255,255,.45)'; x.fillText('kalibrácia',X(s.baseStart)+8,36);
+  x.font='600 19px Inter,system-ui,sans-serif';
+  [0,25,50,75,100].forEach(v=>{x.strokeStyle='rgba(148,163,184,.14)'; x.setLineDash(v?[4,6]:[]); x.beginPath();x.moveTo(50,Y(v));x.lineTo(W-20,Y(v));x.stroke(); x.fillStyle='rgba(148,163,184,.6)'; x.fillText(v+'%',8,Y(v)+5);});
+  x.setLineDash([]);
+  const step=dur>600?120:dur>180?60:15; x.fillStyle='rgba(148,163,184,.6)'; for(let t=0;t<=dur;t+=step) x.fillText(fmt(t),X(t)-24,H-12);
+  paintSeries(x,s.series,X,Y,H,W);
+  for(const e of s.events){ x.fillStyle=GROUPS[CUES[e.type].g].color; x.beginPath(); x.arc(X(e.t),H-38,5.5,0,7); x.fill(); }
+  for(const m of s.markers){ x.strokeStyle='#FBBF24'; x.lineWidth=2; x.beginPath(); x.moveTo(X(m.t),24); x.lineTo(X(m.t),H-40); x.stroke();
+    x.fillStyle='#FBBF24'; x.beginPath(); x.roundRect?x.roundRect(X(m.t)-14,4,28,20,8):x.rect(X(m.t)-14,4,28,20); x.fill(); x.fillStyle='#111'; x.font='800 16px Inter,system-ui'; x.fillText('⚑'+m.n,X(m.t)-12,20); x.font='600 19px Inter,system-ui'; }
+  return c.toDataURL('image/png');
+}
+function download(name,data,type){ if(APP){ Android.saveFile(name,data,type); return; } const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+$('#expHtml').onclick=()=>{ const css=document.querySelector('style').outerHTML; download(`report_${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.html`,`<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><title>Report – analýza správania</title>${css}</head><body><section><h1>Report – analýza správania</h1>${$('#report').innerHTML}</section></body></html>`,'text/html'); };
+$('#expJson').onclick=()=>{ if(!S)return; download('relacia.json',JSON.stringify({start:S.started,source:S.source,duration:S.duration,baseline:[S.baseStart,S.baseEnd],markers:S.markers,events:S.events,transcript:S.transcript,series:S.series,pitch:S.pitchSeries},null,1),'application/json'); };
+$('#rClaude').onclick=async()=>{
+  if(!S) return; const out=$('#aiOut'); out.innerHTML='<div class="card muted" style="display:flex;gap:10px;align-items:center">AI analyzuje prepis…</div>';
+  const tr=S.transcript.map(u=>`[${fmt(u.t)}] ${u.text}`).join('\n');
+  const mk=S.markers.map(m=>`⚑${m.n} [${fmt(m.t)}] ${m.q||'(bez textu)'}`).join('\n');
+  const ev=S.events.filter(e=>!e.base&&CUES[e.type].w>=.3).map(e=>`[${fmt(e.t)}] ${CUES[e.type].label}${e.detail?' ('+e.detail+')':''}`).join('\n');
+  if(!tr){ out.innerHTML='<div class="card muted" style="display:flex;gap:10px;align-items:center">Prepis je prázdny – nie je čo analyzovať.</div>'; return; }
+  try{
+    const r=await askClaude(`Si skúsený analytik výpovedí (metódy: Verifiability Approach, Strategic Use of Evidence, analýza konzistencie). Dostaneš strojový prepis rozhovoru (nie je rozlíšené, kto hovorí; môžu byť chyby prepisu), označené kľúčové otázky a behaviorálne signály s časmi.\n\nPREPIS:\n${tr}\n\nKĽÚČOVÉ OTÁZKY:\n${mk||'(žiadne)'}\n\nBEHAVIORÁLNE SIGNÁLY (slabé indikátory stresu, nie dôkazy):\n${ev||'(žiadne)'}\n\nVýstup v sekciách:\n1. Rozpory a zmeny verzie\n2. Vyhýbavé alebo neúplné odpovede\n3. Kde chýbajú overiteľné detaily\n4. Miesta, kde sa obsah a behaviorálne signály zhodujú\n5. Konkrétne otázky na ďalší rozhovor (5–8), vrátane toho, čo overiť mimo rozhovoru\n\n${AI_RULES}`,3000);
+    out.innerHTML=`<div class="card"><h3><span class="ic" style="background:rgba(34,211,238,.14);color:#22D3EE">${icon('sparkles')}</span>Hĺbková AI analýza</h3><pre class="ai">${esc(r)}</pre>${aiBadge()}</div>`;
+  }catch(e){ out.innerHTML=`<div class="card" style="color:var(--r)">${esc(e.message)}</div>`; }
+};
+
+/* =====================================================================
+   TEXTOVÝ REŽIM
+   ===================================================================== */
+let CHAT=[];
+const RE_TS=/^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp]\.?[Mm]\.?)?\]?\s*[-–]?\s*([^:]{1,40}?):\s?(.*)$/;
+const RE_TIME=/^\[(\d{1,2}):(\d{2})\]\s*[-–]?\s*([^:]{1,40}?):\s?(.*)$/;
+const RE_SIMPLE=/^([^:\[\]]{1,40}?):\s+(.*)$/;
+function parseChat(raw){
+  const out=[];
+  for(const line0 of raw.split(/\r?\n/)){
+    const line=line0.replace(/^‎/,'').trim(); if(!line) continue;
+    let m=RE_TS.exec(line);
+    if(m){
+      let [_,a,b,c,h,mi,se,ap,who,text]=m; a=+a;b=+b;c=+c;h=+h;
+      let d,mo,y; if(a>31){y=a;mo=b;d=c;} else {d=a;mo=b;y=c; if(b>12&&a<=12){d=b;mo=a;}} if(y<100)y+=2000;
+      if(ap){ const pm=/p/i.test(ap); if(pm&&h<12)h+=12; if(!pm&&h===12)h=0; }
+      out.push({who:who.trim(),text,ts:new Date(y,mo-1,d,h,+mi,+(se||0)).getTime()}); continue;
+    }
+    m=RE_TIME.exec(line);
+    if(m){ const d=new Date(); d.setHours(+m[1],+m[2],0,0); out.push({who:m[3].trim(),text:m[4],ts:d.getTime()}); continue; }
+    m=RE_SIMPLE.exec(line);
+    if(m && !/^https?$/i.test(m[1])){ out.push({who:m[1].trim(),text:m[2],ts:null}); continue; }
+    if(out.length) out[out.length-1].text+='\n'+line;
+  }
+  return out.filter(x=>!/^<.*(vynechan|omitted|vynechán).*>$/i.test(x.text.trim()));
+}
+function whoLabel(){ const w=$('#who').value; $('#tanal').innerHTML=icon('activity')+(w?'Analyzovať: '+esc(w):'Analyzovať'); }
+$('#who').onchange=whoLabel;
+$('#parse').onclick=()=>{
+  CHAT=parseChat($('#chat').value);
+  const cnt={}; CHAT.forEach(x=>cnt[x.who]=(cnt[x.who]||0)+1);
+  const names=Object.keys(cnt);
+  $('#who').innerHTML=names.map(n=>`<option>${esc(n)}</option>`).join('');
+  const isMe=n=>/^(ja|já|me|i|moje|ty)$/i.test(n.trim());
+  const meIdx=names.findIndex(isMe);
+  if(names.length>1){ if(meIdx>=0) $('#who').selectedIndex=names.findIndex(n=>!isMe(n));
+    else { // osoba, ktorá viac odpovedá na otázky
+      const ans={}; CHAT.forEach((m,i)=>{ const p=CHAT[i-1]; if(p&&p.who!==m.who&&/\?\s*$/.test(p.text.trim())) ans[m.who]=(ans[m.who]||0)+1; });
+      const best=names.reduce((a,n)=>(ans[n]||0)>(ans[a]||0)?n:a,names[1]); $('#who').value=best; } }
+  whoLabel();
+  $('#tanal').disabled=!names.length; $('#tclaude').disabled=!names.length;
+  $('#tout').innerHTML=`<div class="card">Načítaných ${CHAT.length} správ, osoby: ${names.map(n=>`${esc(n)} (${cnt[n]})`).join(', ')||'žiadne – skontroluj formát'}.${CHAT.some(x=>x.ts)?' Časové značky nájdené.':''}</div>`;
+};
+function analyzeChat(target,lang){
+  const res=[]; const delays=[];
+  CHAT.forEach((m,i)=>{
+    if(m.who!==target) return;
+    let prev=null; for(let j=i-1;j>=0;j--){ if(CHAT[j].who!==target){prev=CHAT[j];break;} if(j<i-1)break; }
+    if(prev&&prev.ts&&m.ts&&CHAT[i-1]&&CHAT[i-1].who!==target) delays.push((m.ts-CHAT[i-1].ts)/60000);
+    res.push({m,i,prev:CHAT[i-1]&&CHAT[i-1].who!==target?CHAT[i-1]:null,f:analyzeText(m.text,lang)});
+  });
+  const longs=res.filter(r=>r.f.words>=6);
+  const medD=median(longs.map(r=>r.f.detailRate)), medFp=median(longs.map(r=>r.f.fpRate)), medW=median(res.map(r=>r.f.words)), medDelay=median(delays);
+  for(const r of res){
+    const f=r.f, cues=[]; const add=(k,s,d)=>cues.push({k,s,d});
+    if(f.qualifier.length) add('qualifier',.5+.25*f.qualifier.length,f.qualifier.join(', '));
+    if(f.hedge.length) add('hedge',Math.min(1,.35+.2*f.hedge.length),f.hedge.join(', '));
+    if(f.deflect.length) add('deflect',.6,f.deflect.join(', '));
+    if(f.denial.length) add('denial',.5,f.denial.join(', '));
+    if(f.words>=12 && f.detailRate<Math.min(medD*.4,2.5)) add('low_detail',.6,`${f.detail} detailov/${f.words} slov`);
+    if(f.words>=10 && medFp>=4 && f.fpRate<medFp*.35) add('distancing',.5,`ja ${f.fpRate.toFixed(0)} % vs ${medFp.toFixed(0)} %`);
+    const askedQ=r.prev && /\?\s*$/.test(r.prev.text.trim());
+    if(askedQ && f.isQuestion && f.words<=10) add('deflect',.45,'odpoveď otázkou');
+    if(askedQ && f.words>Math.max(25,medW*3)) add('overexplain',.5,`${f.words} slov (bežne ${Math.round(medW)})`);
+    if(askedQ && r.prev.ts && r.m.ts && delays.length>=5){ const d=(r.m.ts-r.prev.ts)/60000; if(d>Math.max(5,medDelay*3)) add('late_reply',.5,`${Math.round(d)} min (bežne ${Math.round(medDelay)})`); }
+    const sum=cues.reduce((a,c)=>a+CUES[c.k].w*c.s,0);
+    r.cues=cues; r.askedQ=askedQ; r.score=Math.round(100*(1-Math.exp(-sum/1.2)));
+  }
+  return {res,medD,medFp,medW,medDelay};
+}
+$('#tanal').onclick=()=>{
+  const target=$('#who').value, lang=$('#tlang').value; const A=analyzeChat(target,lang); const res=A.res;
+  if(!res.length){ $('#tout').innerHTML='<div class="card empty-st">'+icon('msg')+'<b>Táto osoba nemá žiadne správy</b>Vyber inú osobu v Možnostiach.</div>'; return; }
+  const flagged=res.filter(r=>r.score>=25).sort((a,b)=>b.score-a.score);
+  const answers=res.filter(r=>r.askedQ);
+  const mean=avg(res.map(r=>r.score)), L=levelOf(mean);
+  const chip=c=>`<span class="chip" title="${esc(CUES[c.k].ev)}"><i style="background:${GROUPS[CUES[c.k].g].color}"></i>${esc(CUES[c.k].label)}${c.d?': '+esc(c.d):''}</span>`;
+  const msgHtml=r=>`${r.prev?`<div class="ctxb"><small>${esc(r.prev.who)}</small>${esc(r.prev.text.slice(0,200))}</div>`:''}<div class="mb"><div class="sc">${svgRing(r.score,44,5,levelOf(r.score).c)}<b style="color:${levelOf(r.score).c}">${r.score}</b></div><div class="bb"><span class="who">${esc(r.m.who)}</span>${esc(r.m.text)}${r.cues.length?`<div class="cues">${r.cues.map(chip).join('')}</div>`:''}</div></div>`;
+  const cnt={}; res.forEach(r=>r.cues.forEach(c=>{const g=CUES[c.k].g; cnt[g]=(cnt[g]||0)+CUES[c.k].w*c.s;})); const tot=Object.values(cnt).reduce((a,b)=>a+b,0);
+  const byCue={}; res.forEach(r=>r.cues.forEach(c=>byCue[c.k]=(byCue[c.k]||0)+1)); const maxC=Math.max(1,...Object.values(byCue));
+  $('#tout').innerHTML=`
+  <div class="card"><div class="hero">
+    <div class="ring" style="width:150px;height:150px">${svgRing(mean,120,11,L.c)}<div class="ctr"><div><b style="color:${L.c}">${Math.round(mean)}<small>%</small></b><span>priemerné skóre</span></div></div></div>
+    <div><div class="muted" style="font-size:12px;font-weight:600">Analýza písania · ${esc(target)}</div>
+      <div style="font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:4px">${flagged.length? flagged.length+' '+(flagged.length===1?'správa vyčnieva':flagged.length<5?'správy vyčnievajú':'správ vyčnieva') : 'Bez výrazných odchýlok'}</div>
+      <span class="verdict" style="background:${L.c}22;color:${L.c}"><span class="dot" style="background:${L.c};margin:0"></span>${L.t}</span>
+      <div class="note">Hodnotí sa jazyk voči normálu tejto osoby a reakcie na otázky. Písaný text si človek môže premyslieť, preto sú tieto signály slabšie než v reči. Najviac prinesie <b>Hĺbková AI analýza</b> – hľadá rozpory v príbehu.</div></div>
+  </div></div>
+  <div class="grid3" style="margin-bottom:14px">
+    <div class="stat"><div class="si">${icon('msg')}</div><div class="k">Správy</div><div class="big">${res.length}</div><div class="sub">${answers.length} odpovedí na otázku</div></div>
+    <div class="stat"><div class="si" style="background:#F43F5E22;color:#F43F5E">${icon('alert')}</div><div class="k">Vyčnievajúce</div><div class="big">${flagged.length}</div><div class="sub">z toho odpovede: ${answers.filter(r=>r.score>=25).length}</div></div>
+    <div class="stat"><div class="si" style="background:#22D3EE22;color:#22D3EE">${icon('list')}</div><div class="k">Normál – detaily</div><div class="big">${A.medD.toFixed(1)}</div><div class="sub">na 100 slov · „ja“ ${A.medFp.toFixed(1)} %</div></div>
+    <div class="stat"><div class="si" style="background:#A78BFA22;color:#A78BFA">${icon('clock')}</div><div class="k">Normál – odpoveď</div><div class="big">${A.medDelay?Math.round(A.medDelay)+' min':'–'}</div><div class="sub">dĺžka ~${Math.round(A.medW)} slov</div></div>
+  </div>
+  ${Object.keys(byCue).length?`<div class="card"><h3><span class="ic">${icon('target')}</span>Najčastejšie signály</h3>${Object.entries(byCue).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="bl" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 34px"><b><span class="dot" style="background:${GROUPS[CUES[k].g].color}"></span>${esc(CUES[k].label)}</b><div class="mbar" style="height:10px"><div style="width:${100*n/maxC}%;background:${GROUPS[CUES[k].g].color}"></div></div><em>${n}×</em></div>`).join('')}</div>`:''}
+  <div class="card"><h3><span class="ic" style="background:#F43F5E22;color:#F43F5E">${icon('alert')}</span>Najvýraznejšie správy</h3><div class="msgs">${flagged.slice(0,15).map(msgHtml).join('')||'<p class="muted" style="margin:0">Nič výrazné.</p>'}</div></div>
+  <div class="card"><details><summary style="cursor:pointer;font-weight:700;display:flex;align-items:center;gap:9px"><span class="ic" style="width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(110,139,255,.14);color:#6E8BFF">${icon('list')}</span>Všetky správy (${res.length})</summary><div class="msgs" style="margin-top:8px">${res.map(msgHtml).join('')}</div></details></div>
+  <div id="taiOut"></div>`;
+  setTimeout(()=>$('#tout').scrollIntoView({behavior:'smooth',block:'start'}),50);
+};
+$('#tclaude').onclick=async()=>{
+  const target=$('#who').value; if(!$('#taiOut')) $('#tanal').click();
+  const box=$('#taiOut'); box.innerHTML='<div class="card muted" style="display:flex;gap:10px;align-items:center">AI analyzuje konverzáciu…</div>';
+  let conv=CHAT.map(m=>`${m.ts?'['+new Date(m.ts).toLocaleString('sk-SK')+'] ':''}${m.who}: ${m.text}`).join('\n');
+  if(conv.length>150000) conv=conv.slice(-150000);
+  try{
+    const r=await askClaude(`Si skúsený analytik výpovedí. Analyzuj písanú konverzáciu so zameraním na osobu „${target}“.\n\nKONVERZÁCIA:\n${conv}\n\nVýstup v sekciách:\n1. Rozpory a zmeny verzie (s citáciou a dátumom)\n2. Otázky, na ktoré neodpovedala priamo\n3. Tvrdenia bez overiteľných detailov tam, kde by sa dali čakať\n4. Nezvyčajné zmeny štýlu (dĺžka, tón, rýchlosť odpovede) pri konkrétnych témach\n5. Čo si overiť mimo konverzácie a aké otázky položiť (5–8)\n\n${AI_RULES}`,3000);
+    box.innerHTML=`<div class="card"><h3><span class="ic" style="background:rgba(34,211,238,.14);color:#22D3EE">${icon('sparkles')}</span>Hĺbková AI analýza</h3><pre class="ai">${esc(r)}</pre>${aiBadge()}</div>`;
+  }catch(e){ box.innerHTML=`<div class="card" style="color:var(--r)">${esc(e.message)}</div>`; }
+};
+
+/* =====================================================================
+   SCREENSHOTY → TEXT (Claude vision) + NATÍVNE HÁČIKY
+   ===================================================================== */
+function fileToJpegB64(file){ return new Promise((res,rej)=>{ const img=new Image(); img.onload=()=>{ const m=Math.max(img.width,img.height), sc=Math.min(1,1600/m);
+  const c=document.createElement('canvas'); c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  res(c.toDataURL('image/jpeg',.85).split(',')[1]); URL.revokeObjectURL(img.src); }; img.onerror=rej; img.src=URL.createObjectURL(file); }); }
+async function ocrImages(list){
+  showTab('text');
+  const box=$('#tout'); box.innerHTML=`<div class="card muted" style="display:flex;gap:10px;align-items:center">AI číta ${list.length} screenshot(y)…</div>`;
+  const today=new Date().toLocaleDateString('sk-SK');
+  try{
+    let all='';
+    for(let i=0;i<list.length;i+=8){
+      const content=list.slice(i,i+8).map(b=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:b}}));
+      content.push({type:'text',text:`Na obrázkoch sú screenshoty chatu (WhatsApp, Messenger, SMS…) v poradí, v akom idú. Prepíš celú viditeľnú konverzáciu presne a doslova, každú správu na samostatný riadok vo formáte:
+[DD.MM.RRRR, HH:MM] Meno: text správy
+Pravidlá: Správy zarovnané vpravo (odoslané majiteľom telefónu) označ menom „Ja“. Správy vľavo označ menom z hlavičky chatu (ak nie je viditeľné, „Druhá osoba“; v skupine použi meno nad správou). Dátum ber z oddeľovačov dní; „Dnes“ = ${today}, „Včera“ = deň predtým. Ak dátum nepoznáš, použi formát [HH:MM]. Ak čas nie je viditeľný, napíš len „Meno: text“. Viacriadkovú správu spoj do jedného riadku. Ak sa správy na susedných obrázkoch prekrývajú, nepíš ich dvakrát. Neprekladaj, nič nekomentuj, vypíš iba riadky konverzácie.`});
+      all+=(all?'\n':'')+(await askClaude(content,4000)).trim();
+    }
+    $('#chat').value=($('#chat').value.trim()+'\n'+all).trim(); aiToast('Screenshoty prečítala: '+aiTagText(),7000);
+    $('#parse').click(); if(!$('#tanal').disabled) $('#tanal').click();
+  }catch(e){ box.innerHTML=`<div class="card" style="color:var(--r)">${esc(e.message)}</div>`; }
+}
+$('#shots').onclick=()=>$('#shotFile').click();
+$('#shotFile').onchange=async()=>{ const fs=[...$('#shotFile').files]; $('#shotFile').value=''; if(!fs.length) return; const b=[]; for(const f of fs) b.push(await fileToJpegB64(f)); ocrImages(b); };
+function loadNativeSession(o){
+  S={...o,mode:'call',source:'call',started:new Date(o.startedMs),transcript:[],running:false,baseReady:true,B:{},lastEv:{},streams:[],timers:[]};
+  buildReport(); showTab('report');
+}
+if(APP){
+  document.body.classList.add('app');
+  const sel=$('#src'); sel.querySelector('option[value=screen]').remove();
+  sel.insertAdjacentHTML('afterbegin','<option value="call">📞 WhatsApp / videohovor (bublina nad hovorom)</option>'); sel.value='call';
+  const upd=()=>{ $('#callhint').style.display=sel.value==='call'?'flex':'none'; $('#file').style.display=sel.value==='file'?'':'none'; };
+  sel.addEventListener('change',upd); upd();
+  $('#phoneCard').style.display='';
+  window.onNativeReport=()=>{ try{ const j=Android.consumeReport(); if(j) loadNativeSession(JSON.parse(j)); }catch(e){ console.error(e); } refreshHist(); };
+  window.onNativeShare=async()=>{ const raw=Android.consumeShare(); if(!raw) return; const o=JSON.parse(raw); showTab('text');
+    if(o.text){ $('#chat').value=($('#chat').value.trim()+'\n'+o.text).trim(); $('#parse').click(); if(!$('#tanal').disabled) $('#tanal').click(); }
+    if(o.images&&o.images.length) await ocrImages(o.images); };
+  const refreshHist=()=>{ try{ const list=JSON.parse(Android.listSessions()); const h=$('#hist'); h.style.display=list.length?'':'none';
+    h.innerHTML='<option value="">Predchádzajúce hovory…</option>'+list.map(n=>{const ms=+n.replace(/\D/g,''); return `<option value="${esc(n)}">${new Date(ms).toLocaleString('sk-SK')}</option>`;}).join(''); }catch(e){} };
+  $('#hist').onchange=()=>{ const n=$('#hist').value; if(!n) return; const j=Android.readSession(n); if(j) loadNativeSession(JSON.parse(j)); };
+  refreshHist();
+}
+
+/* výber zdroja – dlaždice */
+const SRC_META={call:['phone','WhatsApp hovor','bublina nad videohovorom'],cam:['video','Kamera','rozhovor osobne'],screen:['monitor','Obrazovka','videohovor na PC'],file:['film','Video súbor','analýza nahrávky']};
+function buildSeg(){ const sel=$('#src');
+  $('#seg').innerHTML=[...sel.options].map(o=>{const m=SRC_META[o.value]||['target',o.text,''];return `<button data-v="${o.value}" class="${sel.value===o.value?'on':''}">${icon(m[0])}<span>${m[1]}<small><br>${m[2]}</small></span></button>`;}).join('');
+  $('#seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(S&&S.running) return; sel.value=b.dataset.v; sel.dispatchEvent(new Event('change')); buildSeg(); if(b.dataset.v==='file'&&!$('#file').files[0]) $('#file').click(); });
+}
+buildSeg();
+
+/* tabuľka metodiky */
+$('#cueTable').innerHTML=`<table class="method"><tr><th>Signál</th><th>Kanál</th><th>Váha</th><th>Podpora</th><th>Čo to znamená</th><th>Zdroj</th></tr>${Object.values(CUES).map(c=>`<tr><td>${esc(c.label)}</td><td><span class="dot" style="background:${GROUPS[c.g].color}"></span>${GROUPS[c.g].label}</td><td>${c.w}</td><td>${esc(c.ev)}</td><td>${esc(c.ex||'')}</td><td class="muted">${esc(c.src)}</td></tr>`).join('')}</table>`;
+buildMeters(); drawTimeline();
+/* =====================================================================
+   AKTUALIZÁCIE (v2.2) – samotné sťahovanie a overenie podpisu robí zabudovaný zavádzač (index.html v APK)
+   ===================================================================== */
+const _wm=document.querySelector('meta[name=web-build]'); const WEB_BUILD=_wm?(+_wm.content||0):0, WEB_VERSION=_wm?(_wm.dataset.version||'?'):'?', APK_VERSION='2.2';
+const OTAX=window.__ota||null;
+function otaMsg(r){
+  if(!r) return '';
+  if(r.status==='new') return '⬇ Stiahnutá nová verzia '+r.version+' – načítaj ju tlačidlom.';
+  if(r.status==='uptodate') return '✅ Máš najnovšiu verziu.';
+  if(r.status==='offline') return '📡 Server aktualizácií sa nepodarilo kontaktovať (bez internetu?) – používa sa uložená verzia.';
+  if(r.status==='needsApk') return '⚠ Nová verzia vyžaduje novú APK (zmena natívnej časti).';
+  if(r.status==='skipped') return '';
+  return '⚠ '+(r.msg||'Kontrola zlyhala')+'.';
+}
+function otaRender(extra){
+  const el=document.getElementById('otaInfo'); if(!el) return;
+  if(!OTAX){ el.innerHTML='Webová časť je zabudovaná v aplikácii (online aktualizácie nie sú v tomto režime dostupné).<br>Verzia: <b>'+WEB_VERSION+'</b>'; $('#otaCheck').disabled=true; return; }
+  const i=OTAX.info(), pend=OTAX.pending();
+  el.innerHTML='Aplikácia (APK): <b>'+APK_VERSION+'</b> · webová časť: <b>'+esc(WEB_VERSION)+'</b> (build '+WEB_BUILD+', '+(i.source==='cache'?'stiahnutá aktualizácia':'zabudovaná')+')<br>Posledná kontrola: '+(i.last?esc(new Date(i.last).toLocaleString('sk-SK')):'zatiaľ nie')+(i.bad?'<br>⚠ Aktualizácia build '+i.bad+' sa nespustila správne a bola vrátená späť.':'');
+  const ap=$('#otaApply'), bn=$('#otaBanner');
+  if(pend){ ap.style.display=''; ap.textContent='Nová verzia '+pend.version+' – načítať'; bn.style.display='flex'; $('#otaBannerTxt').textContent='Nová verzia '+pend.version+' je pripravená'; }
+  else { ap.style.display='none'; bn.style.display='none'; }
+  if(extra!=null) $('#otaState').textContent=extra;
+}
+async function otaCheck(manual){
+  if(!OTAX) return;
+  if(manual) $('#otaState').textContent='⏳ Kontrolujem…';
+  let r; try{ r=await OTAX.check({manual}); }catch(e){ r={status:'error',msg:e.message}; }
+  otaRender(manual?otaMsg(r):null); return r;
+}
+function otaApply(){
+  if(S&&S.running){ aiToast('Najprv ukonči prebiehajúcu analýzu, potom načítaj novú verziu.',4000); return; }
+  OTAX.reload();
+}
+(function initOTA(){
+  $('#otaCheck').onclick=()=>otaCheck(true); $('#otaApply').onclick=otaApply; $('#otaBannerBtn').onclick=otaApply;
+  otaRender();
+  if(OTAX){ setTimeout(()=>otaCheck(false),2500); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) otaCheck(false); }); }
+})();
+/* klávesnica: skry spodnú lištu a posuň pole do viditeľnej časti (oprava zakrytého poľa v nastaveniach) */
+document.addEventListener('focusin',e=>{ if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){ document.body.classList.add('kb'); setTimeout(()=>{ try{ e.target.scrollIntoView({block:'center',behavior:'smooth'}); }catch(_){} },350); } });
+document.addEventListener('focusout',()=>setTimeout(()=>{ if(!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')) document.body.classList.remove('kb'); },150));
+/* po naštartovaní doručí čakajúce zdieľanie / report z natívnej časti (appka sa teraz načítava až po zavádzači) */
+if(APP){ try{ window.onNativeReport&&window.onNativeReport(); }catch(e){} try{ window.onNativeShare&&window.onNativeShare(); }catch(e){} }
+window.__ai={askAI,listModels,PROVS,AIT,callProvider,rankList,LAST:()=>LAST_AI};
+try{ localStorage.setItem('ota_ok',String(WEB_BUILD)); }catch(e){}
+window.__test={analyzeText,parseChat,analyzeChat,setChat:c=>CHAT=c,reversals,detectPitch};
+</script>
+</body>
+</html>
