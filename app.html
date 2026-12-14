@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070A12">
 <title>Analyzátor – behaviorálna analýza</title>
-<meta name="web-build" content="7" data-version="2.2.1">
+<meta name="web-build" content="8" data-version="2.2.2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -1390,7 +1390,7 @@ const PROVS={
 };
 const PORDER_DEF=['gemini','claude','openai','xai','mistral','deepseek','openrouter'];
 const DEFAULT_MODELS={
-  gemini:['gemini-flash-latest','gemini-2.5-flash','gemini-2.5-flash-lite'],
+  gemini:['gemini-flash-lite-latest','gemini-3.1-flash-lite','gemini-flash-latest'],
   claude:['claude-sonnet-4-5','claude-haiku-4-5','claude-3-5-haiku-latest'],
   openai:['gpt-4o-mini','gpt-4.1-mini','gpt-4o'],
   xai:['grok-4-fast','grok-3-mini'],
@@ -1446,13 +1446,14 @@ async function fetchJ(url,opts,ms){
 }
 
 /* ---- zoznamy modelov ---- */
+const geminiOk=id=>/^gemini-/.test(id)&&/(flash|pro|lite)/.test(id)&&!/(tts|image|embedding|aqa|imagen|veo|live|audio|robotics|computer-use|learnlm|gemma|deep-research|banana|omni|transcribe|lyria|antigravity|customtools|nano)/i.test(id);
 const verNum=id=>{ const m=String(id).match(/(\d+(?:\.\d+)?)/); return m?parseFloat(m[1]):0; };
 const dated=id=>/-(\d{4}-\d{2}-\d{2}|\d{8}|\d{4})$/.test(id);
 const OAI_PREF=[/^gpt-5(\.\d+)?-mini$/,/^gpt-4\.1-mini$/,/^gpt-4o-mini$/,/^gpt-5(\.\d+)?$/,/^gpt-4\.1$/,/^gpt-4o$/,/^chatgpt-4o-latest$/,/^o4-mini$/,/^o3-mini$/];
 const OR_PREF=['openrouter/auto','google/gemini-2.5-flash','openai/gpt-4o-mini','anthropic/claude-sonnet-4.5','anthropic/claude-haiku-4.5','deepseek/deepseek-chat','x-ai/grok-4-fast','mistralai/mistral-small-3.2-24b-instruct'];
 function rankScore(p,m){
   const id=m.id.toLowerCase();
-  if(p==='gemini'){ const tier=/lite/.test(id)?45:/flash/.test(id)?60:/pro/.test(id)?50:20; return tier+verNum(id.replace(/^gemini-/,''))*2+(/latest/.test(id)?4:0)-(/preview|exp/.test(id)?12:0)-(/thinking/.test(id)?5:0); }
+  if(p==='gemini'){ if(!geminiOk(id)) return -2000; const lite=/lite/.test(id), flash=/flash/.test(id), pro=/pro/.test(id); const tier=lite?90:flash?60:pro?30:10; return tier+verNum(id.replace(/^gemini-/,''))*2+(/latest/.test(id)?(lite?4:10):0)-(/preview|exp/.test(id)?12:0)-(/thinking/.test(id)?5:0); }
   if(p==='claude'){ const tier=/sonnet/.test(id)?300:/haiku/.test(id)?200:/opus/.test(id)?100:0; return tier+(m.c||0)/1e12; }
   if(p==='openai'){ let s=0; for(let i=0;i<OAI_PREF.length;i++) if(OAI_PREF[i].test(id)){ s=1000-i*10; break; } return s-(dated(id)?5:0); }
   if(p==='xai'){ return (/fast/.test(id)?30:0)+(/mini/.test(id)?10:0)+(/non-reasoning/.test(id)?8:0)+verNum(id.replace(/^grok-/,''))*5-(/code/.test(id)?15:0)-(dated(id)?5:0); }
@@ -1472,7 +1473,7 @@ async function listModels(p,key){
       for(const m of (j&&j.models||[])){
         const id=String(m.name||'').replace(/^models\//,''); if(!id) continue;
         if(!(m.supportedGenerationMethods||[]).includes('generateContent')) continue;
-        if(/(tts|image|embedding|aqa|imagen|veo|live|audio|robotics|computer-use|learnlm|gemma|deep-research|banana|omni)/i.test(id)) continue;
+        if(!geminiOk(id)) continue;
         out.push({id,v:true});
       }
       tok=j&&j.nextPageToken; if(!tok) break;
@@ -1520,18 +1521,26 @@ async function getModelList(p,force,keyOverride){
   catch(e){ MLERR[p]=aiErrText(e); return c?c.list:null; }
 }
 function aiErrText(e){ if(!(e instanceof AIErr)) return String(e&&e.message||e); return (KIND_SK[e.kind]||'chyba')+(e.status?' ('+e.status+')':'')+(e.raw&&e.kind!=='net'&&e.kind!=='timeout'?' – '+e.raw.slice(0,90):''); }
-const STABLE_FIRST={gemini:['gemini-flash-latest'],claude:['claude-sonnet-4-5','claude-sonnet-4-6'],openai:['gpt-4o-mini','gpt-4.1-mini'],xai:['grok-4-fast-non-reasoning','grok-4-fast'],mistral:['mistral-small-latest'],deepseek:['deepseek-chat'],openrouter:['openrouter/auto','google/gemini-2.5-flash']};
+const COOL_KEY='ab_cool';
+function coolGet(){ try{ return JSON.parse(store(COOL_KEY)||'{}')||{}; }catch(e){ return {}; } }
+function coolSet(p,model,ms){ try{ const o=coolGet(), now=Date.now(); for(const k in o) if(o[k]<now) delete o[k]; if(ms>0) o[p+'|'+model]=now+ms; else delete o[p+'|'+model]; store(COOL_KEY,JSON.stringify(o)); }catch(e){} }
+const coolUntil=(p,m)=>{ const v=coolGet()[p+'|'+m]; return v&&v>Date.now()?v:0; };
+const STABLE_FIRST={gemini:[],claude:['claude-sonnet-4-5','claude-sonnet-4-6'],openai:['gpt-4o-mini','gpt-4.1-mini'],xai:['grok-4-fast-non-reasoning','grok-4-fast'],mistral:['mistral-small-latest'],deepseek:['deepseek-chat'],openrouter:['openrouter/auto','google/gemini-2.5-flash']};
 async function candidateModels(p,needVision){
   const out=[]; const pin=pOvr(p)||pSel(p);
   const list=await getModelList(p,false);
   const info=list&&list.find(m=>m.id===pin);
   if(pin&&!(needVision&&info&&info.v===false)) out.push(pin);
-  let auto=list&&list.length? list.filter(m=>rankScore(p,m)>-1000) : DEFAULT_MODELS[p].map(id=>({id,v:PROVS[p].vision}));
+  let auto=list&&list.length? rankList(p,list.filter(m=>rankScore(p,m)>-1000)) : DEFAULT_MODELS[p].map(id=>({id,v:PROVS[p].vision}));
   if(needVision) auto=auto.filter(m=>m.v!==false);
   if(!pin){ // Auto: najprv odporúčaný/stabilný model poskytovateľa, až potom ostatné (najnovšie môžu byť náhľadové alebo „premýšľajúce“ a pomalé)
     for(const id of (STABLE_FIRST[p]||[])){ const m=auto.find(x=>x.id===id); if(m&&!out.includes(id)){ out.push(id); break; } }
   }
-  for(const m of auto){ if(!out.includes(m.id)) out.push(m.id); if(out.length>=4) break; }
+  if(!pin){ // modely, ktoré nedávno zlyhali (preťažené / bez kvóty / zrušené), idú na koniec
+    const ok=auto.filter(m=>!coolUntil(p,m.id)), bad=auto.filter(m=>coolUntil(p,m.id)); auto=ok.concat(bad);
+  }
+  const cap=p==='gemini'?5:4;
+  for(const m of auto){ if(!out.includes(m.id)) out.push(m.id); if(out.length>=cap) break; }
   return out;
 }
 
@@ -1545,8 +1554,12 @@ async function callProvider(p,model,key,prompt,maxTokens){
   if(p==='gemini'){
     const blocks=Array.isArray(prompt)?prompt:[{type:'text',text:prompt}];
     const parts=blocks.map(b=>b.type==='image'?{inline_data:{mime_type:b.source.media_type,data:b.source.data}}:{text:b.text});
-    const {r,j}=await fetchJ('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
-      body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{maxOutputTokens:Math.max(8192,mt*3),temperature:.2}})});
+    const gurl='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent';
+    const gen={maxOutputTokens:mt<=200?1024:Math.max(8192,mt*3),temperature:.2};
+    if(!/lite/.test(model)&&/^gemini-(flash|[3-9])/.test(model)) gen.thinkingConfig={thinkingLevel:'low'}; // „premýšľanie“ spomaľuje odpoveď desiatky sekúnd
+    const gcall=g=>fetchJ(gurl,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:g})});
+    let {r,j}=await gcall(gen);
+    if(r.status===400&&gen.thinkingConfig&&/thinking/i.test(rawMsg(j))){ delete gen.thinkingConfig; ({r,j}=await gcall(gen)); }
     if(!r.ok) throw errFrom(r.status,j,r);
     const c=j&&j.candidates&&j.candidates[0];
     const txt=c&&c.content&&c.content.parts? c.content.parts.filter(x=>!x.thought).map(x=>x.text||'').join('') : '';
@@ -1605,7 +1618,7 @@ async function askAI(prompt,maxTokens,opts){
     const key=pKey(p); let dead=false; timedOutCount=0;
     const models=await candidateModels(p,needVision);
     for(let mi=0;mi<models.length&&!dead&&!stopAll;mi++){
-      const model=models[mi], attempts=mi===0?3:2;
+      const model=models[mi], attempts=mi===0?2:1;
       for(let a=0;a<attempts;a++){
         const rem=left();
         if(rem<Math.min(6000,reqT/2)){ stopAll=true; log.push({p,model,kind:'budget',status:0,raw:''}); break; }
@@ -1615,13 +1628,14 @@ async function askAI(prompt,maxTokens,opts){
         status(PROVS[p].name+' · '+model+(a?' – pokus '+(a+1)+'/'+attempts:'')+(log.some(x=>x.p!==p||x.model!==model)?' (záloha)':'')+'…');
         try{
           const text=await callProvider(p,model,key,prompt,maxTokens);
-          clearInterval(tick);
+          clearInterval(tick); coolSet(p,model,0);
           LAST_AI={prov:p,model,fallback:log.some(x=>x.p!==p||x.model!==model),log:log.slice()}; aiToast(null); return text;
         }catch(e){
           clearInterval(tick);
           const err=e instanceof AIErr?e:new AIErr('other',0,e&&e.message);
           log.push({p,model,kind:err.kind,status:err.status,raw:err.raw});
           if(err.kind==='auth'||err.kind==='credit'){ dead=true; break; }
+          if(!opts.only||!opts.test){ const cd={model:24*3600e3,quota:3600e3,busy:600e3,rate:300e3,timeout:600e3}[err.kind]; if(cd&&!(pOvr(p)||pSel(p))) coolSet(p,model,cd); }
           if(err.kind==='timeout'){ // ten istý model už neopakujeme – ideme na ďalší model; po 2 vypršaniach u poskytovateľa na ďalšieho poskytovateľa
             timedOutCount++; if(timedOutCount>=2) dead=true;
             status(PROVS[p].name+' · '+model+': '+KIND_SK.timeout+', skúšam ďalší model…'); break; }
