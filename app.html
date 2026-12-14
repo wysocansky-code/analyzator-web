@@ -3,37 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070A12">
+<meta name="theme-color" content="#02060C">
 <title>Analyzátor – behaviorálna analýza</title>
-<meta name="web-build" content="8" data-version="2.2.2">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta name="web-build" content="9" data-version="2.3.0">
 <style>
 :root{
   --bg:#070A12;--bg2:#0B1020;--card:#0F1524;--card2:#151C2F;--card3:#1B2338;--line:rgba(148,163,184,.10);--line2:rgba(148,163,184,.18);
-  --t:#ECF1FA;--t2:#B7C0D3;--m:#7D879C;--a:#6E8BFF;--a2:#22D3EE;--grad:linear-gradient(135deg,#6E8BFF 0%,#22D3EE 100%);
-  --g:#34D399;--y:#FBBF24;--o:#FB923C;--r:#F43F5E;--radius:20px;--shadow:0 10px 30px -12px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.03) inset;
+  --t:#ECF1FA;--t2:#B7C0D3;--m:#7D879C;--a:#19E6FF;--a2:#00FFC6;--grad:linear-gradient(135deg,#19E6FF 0%,#00FFC6 100%);
+  --g:#34D399;--y:#FBBF24;--o:#FB923C;--r:#FF2E93;--radius:20px;--shadow:0 10px 30px -12px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.03) inset;
 }
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip;
-  background-image:radial-gradient(900px 500px at -10% -10%,rgba(110,139,255,.16),transparent 60%),radial-gradient(800px 500px at 110% 20%,rgba(34,211,238,.10),transparent 60%);background-attachment:fixed;min-height:100vh}
+  background-image:radial-gradient(900px 500px at -10% -10%,rgba(25,230,255,.16),transparent 60%),radial-gradient(800px 500px at 110% 20%,rgba(34,211,238,.10),transparent 60%);background-attachment:fixed;min-height:100vh}
 svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
 svg.i.f{fill:currentColor;stroke:none}
 /* app bar */
 .bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 18px 10px;background:rgba(7,10,18,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
-.logo{width:38px;height:38px;border-radius:12px;background:var(--grad);display:grid;place-items:center;box-shadow:0 6px 20px -6px rgba(110,139,255,.7)}
+.logo{width:38px;height:38px;border-radius:12px;background:var(--grad);display:grid;place-items:center;box-shadow:0 6px 20px -6px rgba(25,230,255,.7)}
 .logo svg{width:22px;height:22px;stroke:#fff}
 .brand{overflow:hidden}.brand b{display:block;font-size:16px;font-weight:700;letter-spacing:-.01em}.brand span{display:block;font-size:12px;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .live-pill{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;padding:6px 11px;border-radius:99px;background:var(--card2);border:1px solid var(--line2);color:var(--t2)}
 .live-pill i{width:8px;height:8px;border-radius:50%;background:var(--m)}
-.live-pill.on{color:#fff;border-color:rgba(244,63,94,.5);background:rgba(244,63,94,.12)}.live-pill.on i{background:var(--r);animation:pulse 1.2s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(244,63,94,.7)}70%{box-shadow:0 0 0 8px rgba(244,63,94,0)}100%{box-shadow:0 0 0 0 rgba(244,63,94,0)}}
+.live-pill.on{color:#fff;border-color:rgba(255,46,147,.5);background:rgba(255,46,147,.12)}.live-pill.on i{background:var(--r);animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,46,147,.7)}70%{box-shadow:0 0 0 8px rgba(255,46,147,0)}100%{box-shadow:0 0 0 0 rgba(255,46,147,0)}}
 /* bottom nav */
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:4px;padding:6px;border-radius:24px;background:rgba(15,21,36,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--line2);box-shadow:0 20px 40px -10px rgba(0,0,0,.7);width:min(520px,calc(100% - 24px))}
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--m);padding:8px 4px 7px;border-radius:18px;font:600 11px Inter,system-ui,sans-serif;cursor:pointer;transition:.2s}
 nav button svg.i{width:22px;height:22px}
-nav button.on{color:#fff;background:linear-gradient(135deg,rgba(110,139,255,.28),rgba(34,211,238,.16));box-shadow:inset 0 0 0 1px rgba(110,139,255,.35)}
+nav button.on{color:#fff;background:linear-gradient(135deg,rgba(25,230,255,.28),rgba(34,211,238,.16));box-shadow:inset 0 0 0 1px rgba(25,230,255,.35)}
 main{max-width:1180px;margin:0 auto;padding:16px 16px calc(110px + env(safe-area-inset-bottom))}
 section[hidden]{display:none!important}
 h2.pt{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:6px 2px 4px}
@@ -41,7 +39,7 @@ p.ps{color:var(--m);margin:0 2px 16px;font-size:14px}
 /* cards */
 .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:var(--shadow);overflow-x:auto}
 .card h3{display:flex;align-items:center;gap:9px;margin:0 0 12px;font-size:15px;font-weight:700;letter-spacing:-.01em}
-.card h3 .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(110,139,255,.14);color:var(--a)}
+.card h3 .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(25,230,255,.14);color:var(--a)}
 .card h3 .ic svg{width:17px;height:17px}
 .card h3 small{margin-left:auto;font-weight:500;color:var(--m);font-size:12px}
 .muted{color:var(--m)}
@@ -49,15 +47,15 @@ p.ps{color:var(--m);margin:0 2px 16px;font-size:14px}
 .row+.row{margin-top:10px}
 /* inputs */
 select,input,textarea{font:inherit;font-size:16px;color:var(--t);background:var(--bg2);border:1px solid var(--line2);border-radius:14px;padding:11px 13px;outline:none;transition:border .2s,box-shadow .2s}
-select:focus,input:focus,textarea:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(110,139,255,.2)}
+select:focus,input:focus,textarea:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(25,230,255,.2)}
 textarea{width:100%;font-size:14px;line-height:1.5;resize:vertical}
 label{color:var(--t2);font-size:13px;font-weight:500}
 label select,label input{margin-left:6px}
 button{font:600 14px Inter,system-ui,sans-serif;color:var(--t);background:var(--card3);border:1px solid var(--line2);border-radius:14px;padding:11px 15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;transition:transform .1s,background .2s,opacity .2s}
 button:active:not(:disabled){transform:scale(.97)}
 button:disabled{opacity:.4;cursor:default}
-button.primary{background:var(--grad);border:0;color:#fff;box-shadow:0 10px 24px -10px rgba(110,139,255,.8)}
-button.danger{background:linear-gradient(135deg,#F43F5E,#FB7185);border:0;color:#fff;box-shadow:0 10px 24px -10px rgba(244,63,94,.8)}
+button.primary{background:var(--grad);border:0;color:#fff;box-shadow:0 10px 24px -10px rgba(25,230,255,.8)}
+button.danger{background:linear-gradient(135deg,#FF2E93,#FB7185);border:0;color:#fff;box-shadow:0 10px 24px -10px rgba(255,46,147,.8)}
 button.ghost{background:transparent}
 button.big{width:100%;min-height:56px;font-size:16px;border-radius:18px}
 /* toggles */
@@ -72,7 +70,7 @@ button.big{width:100%;min-height:56px;font-size:16px;border-radius:18px}
 .seg button{flex-direction:column;align-items:flex-start;gap:6px;padding:12px;min-height:84px;border-radius:16px;text-align:left;background:var(--bg2);font-size:13px;font-weight:600}
 .seg button svg.i{width:22px;height:22px;color:var(--a)}
 .seg button small{font-weight:400;color:var(--m);font-size:11.5px;line-height:1.3}
-.seg button.on{border-color:transparent;background:linear-gradient(135deg,rgba(110,139,255,.22),rgba(34,211,238,.12));box-shadow:inset 0 0 0 1.5px rgba(110,139,255,.7)}
+.seg button.on{border-color:transparent;background:linear-gradient(135deg,rgba(25,230,255,.22),rgba(34,211,238,.12));box-shadow:inset 0 0 0 1.5px rgba(25,230,255,.7)}
 .hiddensel{display:none}
 details.set{margin-top:4px}
 details.set summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;color:var(--t2);font-weight:600;font-size:14px;padding:6px 2px}
@@ -124,10 +122,10 @@ details.set[open] summary::after{transform:rotate(-135deg)}
 .fi.sys{background:transparent;border-style:dashed;color:var(--t2)}
 .tm{color:var(--m);font-variant-numeric:tabular-nums;margin-right:6px;font-size:12px}
 .bub{max-width:88%;padding:9px 12px;border-radius:16px 16px 16px 4px;background:var(--card3);font-size:14px;align-self:flex-start;animation:in .25s}
-.bub.f{background:linear-gradient(135deg,rgba(244,63,94,.18),rgba(251,146,60,.10));border:1px solid rgba(244,63,94,.35)}
+.bub.f{background:linear-gradient(135deg,rgba(255,46,147,.18),rgba(251,146,60,.10));border:1px solid rgba(255,46,147,.35)}
 .bub .tm{display:block;font-size:10.5px;margin:0 0 2px}
 .trans .interim{color:var(--m);font-style:italic;font-size:13px;padding:2px 6px}
-.tactic{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,rgba(110,139,255,.16),rgba(34,211,238,.08));border:1px solid rgba(110,139,255,.35);border-radius:16px;padding:14px;font-size:14px;line-height:1.45}
+.tactic{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,rgba(25,230,255,.16),rgba(34,211,238,.08));border:1px solid rgba(25,230,255,.35);border-radius:16px;padding:14px;font-size:14px;line-height:1.45}
 .tactic svg{color:var(--a2);flex:none;margin-top:1px}
 #timeline{width:100%;height:150px;display:block}
 .qrow{display:flex;gap:8px}.qrow input{flex:1}
@@ -137,7 +135,7 @@ details.set[open] summary::after{transform:rotate(-135deg)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .stat{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px;position:relative;overflow:hidden}
-.stat .si{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:rgba(110,139,255,.14);color:var(--a);margin-bottom:10px}.stat .si svg{width:17px;height:17px}
+.stat .si{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:rgba(25,230,255,.14);color:var(--a);margin-bottom:10px}.stat .si svg{width:17px;height:17px}
 .stat .k{font-size:12px;color:var(--m);font-weight:500}
 .big{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
 .stat .sub{font-size:12px;color:var(--m);margin-top:2px}
@@ -188,13 +186,132 @@ ul,ol{padding-left:20px;margin:0}li{margin:6px 0;color:var(--t2);font-size:14px}
 .ordrow .on{color:var(--m);width:18px}.ordrow b{font-weight:600}.ordrow em{font-style:normal;font-size:12px;margin-left:auto}
 .ordbtn{display:flex;gap:6px}.ordbtn button{min-height:36px;padding:4px 11px;border-radius:10px}
 #aiToast{display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;background:rgba(15,21,36,.94);border:1px solid var(--line2);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--t);text-align:center;backdrop-filter:blur(10px)}
-#otaBanner{display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:46;background:linear-gradient(135deg,rgba(110,139,255,.95),rgba(34,211,238,.9));color:#04101f;border-radius:16px;padding:10px 14px;font-size:13.5px;font-weight:600;align-items:center;gap:10px;box-shadow:0 10px 30px -10px rgba(0,0,0,.7)}
+#otaBanner{display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:46;background:linear-gradient(135deg,rgba(25,230,255,.95),rgba(34,211,238,.9));color:#04101f;border-radius:16px;padding:10px 14px;font-size:13.5px;font-weight:600;align-items:center;gap:10px;box-shadow:0 10px 30px -10px rgba(0,0,0,.7)}
 #otaBanner button{min-height:36px;padding:6px 14px;background:#04101f;color:#fff;border:0;border-radius:12px;margin-left:auto}
 input,select,textarea{-webkit-user-select:text;user-select:text;touch-action:manipulation}
 body.kb nav{display:none}body.kb main{padding-bottom:45vh}
+/* ===================== HUD / SCI-FI TÉMA (v2.3) ===================== */
+:root{
+  --bg:#02060C;--bg2:#050E19;--card:#07131F;--card2:#0A1A2B;--card3:#10243A;--line:rgba(25,230,255,.12);--line2:rgba(25,230,255,.24);
+  --t:#E6FBFF;--t2:#A5C8D3;--m:#6C8896;--a:#19E6FF;--a2:#00FFC6;--grad:linear-gradient(135deg,#19E6FF 0%,#00FFC6 100%);
+  --g:#00FFB3;--y:#FFC53D;--o:#FF8A3D;--r:#FF2E93;--radius:6px;--shadow:0 0 18px -8px rgba(25,230,255,.35);
+  --mono:ui-monospace,"SF Mono","Roboto Mono","Cascadia Mono","Droid Sans Mono",Menlo,Consolas,monospace;
+  --br:linear-gradient(#19E6FF,#19E6FF);
+}
+#ld{display:none!important}
+html{scroll-behavior:auto;height:100%;overflow:hidden;background:#02060C}
+body{position:fixed;inset:0;height:100dvh;margin:0;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;background:#02060C;
+  font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-image:radial-gradient(700px 420px at 10% -5%,rgba(25,230,255,.10),transparent 60%),radial-gradient(600px 400px at 100% 30%,rgba(255,46,147,.05),transparent 60%);background-attachment:scroll;min-height:0}
+/* mriežka + skenovací lúč (len transform animácie = lacné) */
+body::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.55;
+  background-image:linear-gradient(rgba(25,230,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(25,230,255,.055) 1px,transparent 1px);background-size:34px 34px;
+  -webkit-mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.25));mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.25))}
+body::after{content:"";position:absolute;left:0;right:0;top:0;height:22%;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(25,230,255,.07) 70%,rgba(25,230,255,.16) 99%,transparent);animation:hscan 7s linear infinite;will-change:transform}
+@keyframes hscan{from{transform:translateY(-110%)}to{transform:translateY(560%)}}
+.bar,main,nav{position:relative;z-index:1}
+/* hlavička */
+.bar{position:relative;flex:none;top:auto;background:rgba(2,8,14,.92);backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid var(--line2);padding:calc(8px + env(safe-area-inset-top)) 14px 8px;box-shadow:0 1px 0 rgba(25,230,255,.08),0 6px 18px -10px rgba(25,230,255,.35)}
+.logo{border-radius:4px;background:transparent;border:1px solid var(--a);box-shadow:0 0 12px rgba(25,230,255,.5),inset 0 0 10px rgba(25,230,255,.25);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);width:40px;height:40px}
+.logo svg{stroke:var(--a);filter:drop-shadow(0 0 4px var(--a))}
+.brand b{font:800 15px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--a);text-shadow:0 0 10px rgba(25,230,255,.55)}
+.brand span{font:500 10.5px var(--mono);letter-spacing:.06em;color:var(--m)}
+.live-pill{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;border-radius:3px;background:rgba(25,230,255,.06);border:1px solid var(--line2);color:var(--a)}
+.live-pill i{background:var(--a);box-shadow:0 0 8px var(--a);animation:blip 2.4s ease-in-out infinite}
+.live-pill.on{color:#fff;border-color:rgba(255,46,147,.7);background:rgba(255,46,147,.12)}.live-pill.on i{background:var(--r);box-shadow:0 0 10px var(--r);animation:pulse 1.2s infinite}
+@keyframes blip{0%,100%{opacity:1}50%{opacity:.35}}
+/* rozloženie: telo sa nescrolluje, scrolluje len obsah */
+main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;max-width:none;margin:0;width:100%;
+  padding:14px max(14px,calc((100% - 1180px)/2)) 18px;scrollbar-width:thin;scrollbar-color:rgba(25,230,255,.35) transparent}
+main>section:not([hidden]){animation:tabin .24s ease-out both}
+@keyframes tabin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* spodná navigácia – pevná, mimo obsahu */
+nav{position:relative;left:auto;bottom:auto;transform:none;flex:none;width:100%;border-radius:0;gap:2px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+  background:rgba(2,8,14,.96);backdrop-filter:none;-webkit-backdrop-filter:none;border:0;border-top:1px solid var(--line2);box-shadow:0 -8px 24px -14px rgba(25,230,255,.4)}
+nav button{font:600 9.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;border-radius:4px;padding:7px 2px 6px;position:relative;min-height:0;color:var(--m)}
+nav button svg.i{width:21px;height:21px}
+nav button.on{color:var(--a);background:linear-gradient(180deg,rgba(25,230,255,.14),transparent);box-shadow:none;text-shadow:0 0 8px rgba(25,230,255,.7)}
+nav button.on::before{content:"";position:absolute;left:18%;right:18%;top:-7px;height:2px;background:var(--a);box-shadow:0 0 10px var(--a)}
+nav button.on svg{filter:drop-shadow(0 0 5px var(--a))}
+body.kb nav{display:none}body.kb main{padding-bottom:20vh}
+/* nadpisy */
+h2.pt{font:800 19px var(--mono);letter-spacing:.1em;text-transform:uppercase;margin:4px 2px 4px;color:var(--t)}
+h2.pt::before{content:"//";color:var(--a);margin-right:8px;text-shadow:0 0 8px var(--a)}
+p.ps{font-size:13px}
+/* sklenené HUD panely so zátvorkami v rohoch */
+.card{border-radius:3px;border:1px solid var(--line2);padding:15px;margin-bottom:12px;
+  background:var(--br) 0 0/16px 2px no-repeat,var(--br) 0 0/2px 16px no-repeat,var(--br) 100% 0/16px 2px no-repeat,var(--br) 100% 0/2px 16px no-repeat,
+   var(--br) 0 100%/16px 2px no-repeat,var(--br) 0 100%/2px 16px no-repeat,var(--br) 100% 100%/16px 2px no-repeat,var(--br) 100% 100%/2px 16px no-repeat,
+   linear-gradient(180deg,rgba(10,26,43,.80),rgba(5,14,25,.88));
+  box-shadow:var(--shadow),inset 0 0 28px -18px rgba(25,230,255,.5)}
+.card h3{font:700 12.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--a)}
+.card h3 .ic{border-radius:3px;background:rgba(25,230,255,.08);border:1px solid var(--line2);color:var(--a)}
+.card h3 small{font-family:var(--mono);letter-spacing:.04em}
+.muted{color:var(--m)}
+.stat,.note,.q,.fi,.bub,.tactic,.callhint,.disclaimer,pre.ai{border-radius:3px}
+.stat{background:rgba(5,14,25,.7);border-color:var(--line2)}
+.stat .si{border-radius:3px;background:rgba(25,230,255,.08);color:var(--a)}
+.big,.ring .ctr b,.q .rt,#vtimer,.meter em,.bl em,.tm,.stat .k,#glabel{font-family:var(--mono)}
+.ring .ctr b{text-shadow:0 0 14px rgba(25,230,255,.65)}
+#glabel{font-size:17px;letter-spacing:.04em;text-transform:uppercase}
+/* vstupy a tlačidlá */
+select,input,textarea{border-radius:3px;background:rgba(3,10,18,.85);border:1px solid var(--line2)}
+select:focus,input:focus,textarea:focus{border-color:var(--a);box-shadow:0 0 0 2px rgba(25,230,255,.22),0 0 14px -2px rgba(25,230,255,.5)}
+button{font:600 12.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;border-radius:3px;background:rgba(16,36,58,.8);border:1px solid var(--line2);color:var(--t)}
+button.primary{background:linear-gradient(135deg,#19E6FF,#00FFC6);color:#00131A;border:0;box-shadow:0 0 18px -4px rgba(25,230,255,.8)}
+button.danger{background:linear-gradient(135deg,#FF2E93,#FF5C7A);color:#fff;box-shadow:0 0 18px -4px rgba(255,46,147,.8)}
+button.big{border-radius:3px;font-size:14px;min-height:54px;letter-spacing:.1em}
+.seg button{border-radius:3px;background:rgba(3,10,18,.7)}
+.seg button.on{background:linear-gradient(135deg,rgba(25,230,255,.18),rgba(0,255,198,.08));box-shadow:inset 0 0 0 1.5px var(--a),0 0 14px -4px rgba(25,230,255,.7)}
+.tg input{border-radius:3px;background:rgba(3,10,18,.9)}.tg input::after{border-radius:2px}
+.tg input:checked{box-shadow:0 0 12px -2px rgba(25,230,255,.8)}
+.chip{border-radius:3px;font-family:var(--mono);font-size:10.5px;letter-spacing:.03em}
+.verdict{border-radius:3px;font-family:var(--mono);letter-spacing:.05em;text-transform:uppercase}
+/* segmentované LED lišty (ukazovatele stresu / klamu) */
+.mbar,.track,.hbar{position:relative;border-radius:2px;height:9px;background:rgba(3,10,18,.9);border:1px solid var(--line)}
+.mbar div,.track>div,.hbar div{border-radius:0;box-shadow:0 0 10px -1px rgba(25,230,255,.7)}
+.mbar::after,.track::after,.hbar::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 7px,rgba(2,6,12,.95) 7px 9px)}
+.meter .mi{border-radius:3px}
+/* žiariaci kruhový ukazovateľ */
+.ring::before{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px dashed rgba(25,230,255,.38);animation:spin 28s linear infinite}
+.ring::after{content:"";position:absolute;inset:7px;border-radius:50%;border:1px solid rgba(25,230,255,.14);box-shadow:inset 0 0 22px rgba(25,230,255,.12)}
+.ring{margin:7px}
+#ringArc{filter:drop-shadow(0 0 5px rgba(25,230,255,.85))}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* kamera: HUD zameriavač */
+.vwrap{border-radius:3px;border:1px solid var(--line2);background:#000;box-shadow:inset 0 0 40px rgba(25,230,255,.10)}
+.vwrap::before{content:"";position:absolute;inset:8px;z-index:2;pointer-events:none;
+  background:var(--br) 0 0/22px 2px no-repeat,var(--br) 0 0/2px 22px no-repeat,var(--br) 100% 0/22px 2px no-repeat,var(--br) 100% 0/2px 22px no-repeat,
+   var(--br) 0 100%/22px 2px no-repeat,var(--br) 0 100%/2px 22px no-repeat,var(--br) 100% 100%/22px 2px no-repeat,var(--br) 100% 100%/2px 22px no-repeat;opacity:.9;filter:drop-shadow(0 0 4px #19E6FF)}
+.vwrap::after{content:"";position:absolute;left:0;right:0;top:0;height:34%;z-index:2;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(25,230,255,.16),transparent);animation:vsweep 3.4s linear infinite;will-change:transform}
+@keyframes vsweep{from{transform:translateY(-100%)}to{transform:translateY(300%)}}
+.vwrap .empty{color:var(--a);font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;z-index:1}
+.vwrap .empty svg{filter:drop-shadow(0 0 8px var(--a));animation:blip 2.2s ease-in-out infinite}
+.vwrap canvas{z-index:3}
+#vstatus,#vtimer{z-index:4;border-radius:3px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;background:rgba(2,8,14,.7);border:1px solid var(--line2);backdrop-filter:none;color:var(--a)}
+#vstatus::before{background:var(--a2);box-shadow:0 0 8px var(--a2);animation:blip 1.4s ease-in-out infinite}
+/* oznamy nad navigáciou */
+#aiToast,#otaBanner{bottom:calc(76px + env(safe-area-inset-bottom));border-radius:3px;font-family:var(--mono);font-size:12px;border:1px solid var(--line2);z-index:45}
+#aiToast{background:rgba(2,8,14,.95);color:var(--a)}
+#otaBanner{background:linear-gradient(135deg,rgba(25,230,255,.95),rgba(0,255,198,.9));border:0}
+#otaBanner button{border-radius:3px}
+/* štartovacia obrazovka – zmizne najneskôr po 1 s (CSS) alebo hneď po spustení appky (JS) */
+#boot{position:fixed;inset:0;z-index:200;background:#02060C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font:600 11px var(--mono);letter-spacing:.18em;color:var(--a);text-transform:uppercase;animation:bootout .2s ease .8s forwards;pointer-events:none}
+#boot .bt{font-size:20px;font-weight:800;letter-spacing:.3em;text-shadow:0 0 16px var(--a);animation:bootin .5s ease both}
+#boot .bx{opacity:0;animation:bootin .25s ease forwards}
+#boot .bx:nth-of-type(2){animation-delay:.15s}#boot .bx:nth-of-type(3){animation-delay:.3s}#boot .bx:nth-of-type(4){animation-delay:.45s}
+#boot .bb{width:180px;height:2px;background:rgba(25,230,255,.18);overflow:hidden;margin-top:6px}
+#boot .bb i{display:block;height:100%;width:100%;background:var(--a);box-shadow:0 0 10px var(--a);transform:translateX(-100%);animation:bootbar .75s ease-out forwards}
+@keyframes bootin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes bootbar{to{transform:none}}
+@keyframes bootout{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){body::after,.vwrap::after,.ring::before{animation:none!important}#boot{animation:bootout 0s .3s forwards!important}}
 </style>
 </head>
 <body>
+<div id="boot"><div class="bt">ANALYZÁTOR</div><div class="bx">▸ inicializácia jadra</div><div class="bx">▸ biometrické moduly ✔</div><div class="bx">▸ systém pripravený</div><div class="bb"><i></i></div></div>
+<script>/* zavádzač (shell) mohol po sebe nechať úvodnú obrazovku – odstráň ju hneď */
+window.__t0=performance.now();(function(){try{var l=document.getElementById('ld');if(l&&l.parentNode)l.parentNode.removeChild(l);setTimeout(function(){var b=document.getElementById('boot');if(b&&b.parentNode)b.parentNode.removeChild(b);},1600);}catch(e){}})();</script>
 <header class="bar">
   <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12s2-4 5-4 5 4 5 4-2 4-5 4-5-4-5-4z"/><circle cx="12" cy="12" r="1.2"/></svg></div>
   <div class="brand"><b>Analyzátor</b><span>Behaviorálna analýza v reálnom čase</span></div>
@@ -251,7 +368,7 @@ body.kb nav{display:none}body.kb main{padding-bottom:45vh}
     <div>
       <div class="card o3">
         <div class="gauge">
-          <div class="ring" id="ring"><svg viewBox="0 0 120 120"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6E8BFF"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
+          <div class="ring" id="ring"><svg viewBox="0 0 120 120"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#19E6FF"/><stop offset="1" stop-color="#00FFC6"/></linearGradient></defs>
             <circle cx="60" cy="60" r="50" stroke="rgba(148,163,184,.12)" stroke-width="11" fill="none"/>
             <circle id="ringArc" cx="60" cy="60" r="50" stroke="url(#rg)" stroke-width="11" fill="none" stroke-linecap="round" stroke-dasharray="0 314.16" opacity="0" style="transition:stroke-dasharray .35s,stroke .35s"/></svg>
             <div class="ctr"><div><b id="gval">0<small>%</small></b><span>intenzita</span></div></div></div>
@@ -458,7 +575,7 @@ body.kb nav{display:none}body.kb main{padding-bottom:45vh}
       <li><b>Nesúlad slov a gest</b> („áno“ + krútenie hlavou) – emblematické skĺznutie. <b style="color:#34D399">✔ meria</b></li>
       <li><b>Zamrznutie, odklon tela dozadu</b> <b style="color:#34D399">✔ meria</b> (hlava / veľkosť tváre)</li>
       <li><b>„Hot spots“</b> – miesta, kde sa signály zhlukujú. <b style="color:#34D399">✔ meria</b></li>
-      <li><b>Pot, začervenanie, pulz na krku, rozšírené zreničky</b> <b style="color:#F43F5E">✖ nemeria</b></li>
+      <li><b>Pot, začervenanie, pulz na krku, rozšírené zreničky</b> <b style="color:#FF2E93">✖ nemeria</b></li>
     </ul>
   </div>
 
@@ -471,8 +588,8 @@ body.kb nav{display:none}body.kb main{padding-bottom:45vh}
       <li><b>Náklon hlavy</b> – záujem/pohoda (informatívne). <b style="color:#34D399">✔ meria</b></li>
       <li><b>Zamrznutie</b> – reakcia „freeze“ pri ohrození. <b style="color:#34D399">✔ meria</b></li>
       <li><b>Stlačené pery</b> – zadržiavanie. <b style="color:#34D399">✔ meria</b></li>
-      <li><b>Olizovanie pier</b> – jazyk model nesleduje. <b style="color:#F43F5E">✖ nemeria</b> (meria sa len vtiahnutie pier)</li>
-      <li><b>Prehĺtanie</b> – krk nie je v modeli tváre. <b style="color:#F43F5E">✖ nemeria</b></li>
+      <li><b>Olizovanie pier</b> – jazyk model nesleduje. <b style="color:#FF2E93">✖ nemeria</b> (meria sa len vtiahnutie pier)</li>
+      <li><b>Prehĺtanie</b> – krk nie je v modeli tváre. <b style="color:#FF2E93">✖ nemeria</b></li>
       <li><b>Zmena hlasu (výška, pauzy)</b> <b style="color:#FBBF24">◐ čiastočne</b> – len keď má appka zvuk (kamera bez prepisu, video súbor, PC).</li>
       <li><b>Cold reading</b> (Barnumove výroky, „rybárske“ otázky) – technika ovplyvňovania, nie detekcie klamstva. Appka ju nepoužíva.</li>
     </ul>
@@ -517,8 +634,8 @@ body.kb nav{display:none}body.kb main{padding-bottom:45vh}
    ===================================================================== */
 const GROUPS = {
   tvar:{label:'Tvár',color:'#F472B6',icon:'smile'}, usmev:{label:'Úsmev',color:'#FBBF24',icon:'smile'}, pery:{label:'Pery',color:'#FB923C',icon:'lips'},
-  oci:{label:'Oči',color:'#60A5FA',icon:'eye'}, hlava:{label:'Hlava',color:'#A78BFA',icon:'user'}, ruky:{label:'Ruky',color:'#34D399',icon:'hand'},
-  hlas:{label:'Hlas',color:'#22D3EE',icon:'wave'}, rec:{label:'Reč',color:'#F87171',icon:'msg'}, zhluk:{label:'Zhluk',color:'#E2E8F0',icon:'zap'}
+  oci:{label:'Oči',color:'#60A5FA',icon:'eye'}, hlava:{label:'Hlava',color:'#A78BFA',icon:'user'}, ruky:{label:'Ruky',color:'#00FFB3',icon:'hand'},
+  hlas:{label:'Hlas',color:'#00FFC6',icon:'wave'}, rec:{label:'Reč',color:'#F87171',icon:'msg'}, zhluk:{label:'Zhluk',color:'#E2E8F0',icon:'zap'}
 };
 const CUES = {
   /* ---- TVÁR (Ekman, FACS) ---- */
@@ -708,13 +825,13 @@ const median=a=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);const m=b
 const sd=a=>{if(a.length<2)return 0;const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)));};
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 function store(k,v){try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null;}}
-function levelOf(v){ return v<25?{t:'pokojné',c:'#34D399'}: v<50?{t:'mierne zvýšené',c:'#FBBF24'}: v<70?{t:'zvýšené',c:'#FB923C'}:{t:'vysoké',c:'#F43F5E'}; }
+function levelOf(v){ return v<25?{t:'pokojné',c:'#00FFB3'}: v<50?{t:'mierne zvýšené',c:'#FBBF24'}: v<70?{t:'zvýšené',c:'#FB923C'}:{t:'vysoké',c:'#FF2E93'}; }
 
 /* tabs */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   ['live','text','report','guide','method'].forEach(id=>$('#tab-'+id).hidden=(id!==b.dataset.tab));
-  window.scrollTo(0,0);
+  { const m=$('main'); if(m) m.scrollTop=0; }
   if(b.dataset.tab==='live') drawTimeline();
 });
 function showTab(id){ document.querySelector(`nav button[data-tab="${id}"]`).click(); }
@@ -775,7 +892,7 @@ function feedEvent(ev){
   d.innerHTML=`<span class="dt" style="background:${g.color}22;color:${g.color}">${icon(g.icon)}</span><div><b>${esc(c.label)}</b>${ev.detail?`<span class="d">${esc(ev.detail)}</span>`:''}${ev.base?'<span class="d">počas kalibrácie</span>':''}${c.w===0?'<span class="d">mýtus / informatívne – nezapočítava sa</span>':''}${c.ex?'<span class="d" style="opacity:.75">'+esc(c.ex)+' <i>('+esc(c.src.split(/[;–]/)[0].trim())+')</i></span>':''}</div><span class="tm">${fmt(ev.t)}</span>`;
   const f=$('#feed'); f.prepend(d); while(f.children.length>80) f.lastChild.remove();
 }
-function sysFeed(msg){ const d=document.createElement('div'); d.className='fi sys'; d.innerHTML=`<span class="dt" style="background:rgba(110,139,255,.14);color:#6E8BFF">${icon('info')}</span><div>${esc(msg)}</div><span class="tm">${fmt(now())}</span>`; $('#feed').prepend(d); }
+function sysFeed(msg){ const d=document.createElement('div'); d.className='fi sys'; d.innerHTML=`<span class="dt" style="background:rgba(25,230,255,.14);color:#19E6FF">${icon('info')}</span><div>${esc(msg)}</div><span class="tm">${fmt(now())}</span>`; $('#feed').prepend(d); }
 
 /* =====================================================================
    MODELY (MediaPipe – načítané z CDN pri prvom štarte)
@@ -1028,13 +1145,30 @@ function drawOverlay(top,topV){
   if(ov.width!==vid.videoWidth||ov.height!==vid.videoHeight){ov.width=vid.videoWidth||640;ov.height=vid.videoHeight||360;}
   octx.clearRect(0,0,ov.width,ov.height);
   const bx=S.faceBox; if(!bx) return;
-  const W=ov.width,H=ov.height, col=levelOf(S.idx).c;
-  octx.lineWidth=Math.max(2,W/400);
-  octx.strokeStyle=col.startsWith('var')? getComputedStyle(document.documentElement).getPropertyValue(col.slice(4,-1)).trim() : col;
-  octx.strokeRect(bx.x0*W,bx.y0*H,(bx.x1-bx.x0)*W,(bx.y1-bx.y0)*H);
-  octx.font=`${Math.max(14,W/60)}px system-ui`; octx.fillStyle='#fff';
-  const label=(top&&topV>.05?EMO_SK[top].split(' ')[0]+' ':'')+Math.round(S.idx);
-  octx.fillText(label,bx.x0*W,bx.y0*H-6);
+  const W=ov.width,H=ov.height, col=levelOf(S.idx).c, t=performance.now()/1000;
+  const x0=bx.x0*W,y0=bx.y0*H,x1=bx.x1*W,y1=bx.y1*H, lw=Math.max(2,W/330), L=Math.min(x1-x0,y1-y0)*.2;
+  const lm=S.faceLm, dot=Math.max(1.6,W/380);
+  if(lm&&lm.length){ // riedka sieť bodov na tvári + jasné kľúčové body
+    octx.fillStyle='rgba(25,230,255,.6)';
+    for(let i=0;i<lm.length;i+=4){ const q=lm[i]; octx.fillRect(q.x*W-dot/2,q.y*H-dot/2,dot,dot); }
+    octx.fillStyle='#E6FBFF';
+    for(const i of [1,10,13,14,33,61,133,152,263,291,362]){ const q=lm[i]; if(q) octx.fillRect(q.x*W-dot,q.y*H-dot,dot*2,dot*2); }
+  }
+  octx.strokeStyle=col; octx.lineWidth=lw; octx.lineCap='square'; octx.shadowColor=col; octx.shadowBlur=Math.max(4,W/110);
+  octx.beginPath();
+  octx.moveTo(x0,y0+L);octx.lineTo(x0,y0);octx.lineTo(x0+L,y0);
+  octx.moveTo(x1-L,y0);octx.lineTo(x1,y0);octx.lineTo(x1,y0+L);
+  octx.moveTo(x1,y1-L);octx.lineTo(x1,y1);octx.lineTo(x1-L,y1);
+  octx.moveTo(x0+L,y1);octx.lineTo(x0,y1);octx.lineTo(x0,y1-L);
+  octx.stroke(); octx.shadowBlur=0;
+  const cx=(x0+x1)/2, cy=(y0+y1)/2, r=Math.hypot(x1-x0,y1-y0)*.56; // točiaci sa prerušovaný kruh
+  octx.globalAlpha=.4; octx.lineWidth=Math.max(1,lw*.6); octx.setLineDash([r*.16,r*.1]); octx.lineDashOffset=-t*r*.5;
+  octx.beginPath(); octx.arc(cx,cy,r,0,6.2832); octx.stroke(); octx.setLineDash([]); octx.globalAlpha=1;
+  const fs=Math.max(13,W/58); octx.font='700 '+fs+'px ui-monospace,Menlo,Consolas,monospace';
+  const label=(top&&topV>.05?EMO_SK[top].split(' ')[0].toUpperCase()+' · ':'')+'IDX '+Math.round(S.idx);
+  const tw=octx.measureText(label).width+fs, ty=Math.max(0,y0-fs*1.7);
+  octx.fillStyle='rgba(2,8,14,.78)'; octx.fillRect(x0,ty,tw,fs*1.45); octx.strokeStyle=col; octx.lineWidth=1; octx.strokeRect(x0,ty,tw,fs*1.45);
+  octx.fillStyle=col; octx.fillText(label,x0+fs/2,ty+fs*1.1);
 }
 
 /* =====================================================================
@@ -1233,9 +1367,9 @@ function setRun(on){
 }
 function paintSeries(x,pts,X,Y,H0,W){
   if(pts.length<2) return;
-  const gr=x.createLinearGradient(0,0,0,H0); gr.addColorStop(0,'rgba(110,139,255,.38)'); gr.addColorStop(1,'rgba(110,139,255,0)');
+  const gr=x.createLinearGradient(0,0,0,H0); gr.addColorStop(0,'rgba(25,230,255,.38)'); gr.addColorStop(1,'rgba(25,230,255,0)');
   x.beginPath(); x.moveTo(X(pts[0].t),Y(0)); pts.forEach(p=>x.lineTo(X(p.t),Y(p.v))); x.lineTo(X(pts[pts.length-1].t),Y(0)); x.closePath(); x.fillStyle=gr; x.fill();
-  const lg=x.createLinearGradient(0,0,W,0); lg.addColorStop(0,'#6E8BFF'); lg.addColorStop(1,'#22D3EE');
+  const lg=x.createLinearGradient(0,0,W,0); lg.addColorStop(0,'#19E6FF'); lg.addColorStop(1,'#00FFC6');
   x.beginPath(); pts.forEach((p,i)=>i?x.lineTo(X(p.t),Y(p.v)):x.moveTo(X(p.t),Y(p.v))); x.strokeStyle=lg; x.lineWidth=2.5; x.lineJoin='round'; x.stroke();
 }
 function drawTimeline(){
@@ -1686,7 +1820,7 @@ async function refreshModels(p,keyOverride,quiet){
 }
 function renderOrder(){
   const o=pOrder();
-  $('#provOrder').innerHTML=o.map((p,i)=>'<div class="ordrow"><span class="on">'+(i+1)+'.</span><b>'+esc(PROVS[p].name)+'</b><em style="color:'+(pKey(p)?'#34D399':'var(--m)')+'">'+(pKey(p)?'kľúč ✔':'bez kľúča')+(PROVS[p].vision?'':' · len text')+'</em><span class="ordbtn"><button data-mv="up" data-p="'+p+'"'+(i?'':' disabled')+'>▲</button><button data-mv="down" data-p="'+p+'"'+(i<o.length-1?'':' disabled')+'>▼</button></span></div>').join('');
+  $('#provOrder').innerHTML=o.map((p,i)=>'<div class="ordrow"><span class="on">'+(i+1)+'.</span><b>'+esc(PROVS[p].name)+'</b><em style="color:'+(pKey(p)?'#00FFB3':'var(--m)')+'">'+(pKey(p)?'kľúč ✔':'bez kľúča')+(PROVS[p].vision?'':' · len text')+'</em><span class="ordbtn"><button data-mv="up" data-p="'+p+'"'+(i?'':' disabled')+'>▲</button><button data-mv="down" data-p="'+p+'"'+(i<o.length-1?'':' disabled')+'>▼</button></span></div>').join('');
 }
 function saveProvForm(){
   const p=$('#prov').value; store(PROVS[p].ks,$('#pkey').value.trim()); store('ab_ms_'+p,$('#pmodel').value); store('ab_mx_'+p,$('#pmodelx').value.trim()); store('ab_prov',p);
@@ -1762,7 +1896,7 @@ function buildReport(){
   for(const e of post){ const w=CUES[e.type].w*e.s; (byType[e.type]=byType[e.type]||{n:0,s:0}); byType[e.type].n++; byType[e.type].s+=w; const g=CUES[e.type].g; if(g!=='zhluk'){ byGroup[g]=(byGroup[g]||0)+w; tot+=w; } }
   const L=levelOf(meanIdx);
   const chips=evs=>{ const c={}; evs.forEach(e=>c[e.type]=(c[e.type]||0)+1); return Object.entries(c).map(([k,n])=>`<span class="chip"><i style="background:${GROUPS[CUES[k].g].color}"></i>${esc(CUES[k].label)}${n>1?' ×'+n:''}</span>`).join('')||'<span class="muted" style="font-size:12px">žiadne signály</span>'; };
-  const vcol=r=>r.ratio>=2.5?'#F43F5E':r.ratio>=1.5?'#FBBF24':'#34D399';
+  const vcol=r=>r.ratio>=2.5?'#FF2E93':r.ratio>=1.5?'#FBBF24':'#00FFB3';
   const vtxt=r=>r.ratio>=2.5?'výrazná reakcia':r.ratio>=1.5?'zvýšená reakcia':'v norme';
   const img=renderFullTimeline();
   const follow=[];
@@ -1785,9 +1919,9 @@ function buildReport(){
   let talk='';
   if(s.talk){ const tr=s.talk.remote, ts=s.talk.self, T=Math.max(1,tr+ts), pr=tr/T*100, C=2*Math.PI*42;
     talk=`<div class="card"><h3><span class="ic">${icon('users')}</span>Kto koľko hovoril<small>podľa pohybu úst</small></h3>
-    <div class="donut"><div class="sc" style="width:120px;height:120px"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="#22D3EE" stroke-width="12" fill="none"/><circle cx="50" cy="50" r="42" stroke="#6E8BFF" stroke-width="12" fill="none" stroke-dasharray="${(pr/100*C).toFixed(1)} ${C.toFixed(1)}"/></svg><b style="font-size:18px">${Math.round(pr)}%</b></div>
-    <div class="legend"><div><span class="dot" style="background:#6E8BFF"></span>Druhá osoba <b>${fmt(tr)}</b></div><div><span class="dot" style="background:#22D3EE"></span>Ty <b>${fmt(ts)}</b>${ts<1?' <span class="muted">(náhľad nerozpoznaný)</span>':''}</div>
-    <div><span class="dot" style="background:${s.audioOk?'#34D399':'#7D879C'}"></span>Zvuk hovoru: <b>${s.audioOk?'analyzovaný':'blokovaný Androidom'}</b></div></div></div>
+    <div class="donut"><div class="sc" style="width:120px;height:120px"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="#00FFC6" stroke-width="12" fill="none"/><circle cx="50" cy="50" r="42" stroke="#19E6FF" stroke-width="12" fill="none" stroke-dasharray="${(pr/100*C).toFixed(1)} ${C.toFixed(1)}"/></svg><b style="font-size:18px">${Math.round(pr)}%</b></div>
+    <div class="legend"><div><span class="dot" style="background:#19E6FF"></span>Druhá osoba <b>${fmt(tr)}</b></div><div><span class="dot" style="background:#00FFC6"></span>Ty <b>${fmt(ts)}</b>${ts<1?' <span class="muted">(náhľad nerozpoznaný)</span>':''}</div>
+    <div><span class="dot" style="background:${s.audioOk?'#00FFB3':'#7D879C'}"></span>Zvuk hovoru: <b>${s.audioOk?'analyzovaný':'blokovaný Androidom'}</b></div></div></div>
     <p class="muted" style="font-size:12px;margin:10px 0 0">Latencia pri otázkach = čas od ⚑ po začiatok pohybu úst druhej osoby.</p></div>`; }
   const groupsHtml=Object.entries(byGroup).sort((a,b)=>b[1]-a[1]).map(([g,w])=>{ const p=Math.round(100*w/Math.max(tot,1e-9)); const G=GROUPS[g];
     return `<div class="bl"><b><span class="dot" style="background:${G.color}"></span>${G.label}</b><div class="mbar" style="height:10px"><div style="width:${p}%;background:linear-gradient(90deg,${G.color}99,${G.color})"></div></div><em>${p} %</em></div>`; }).join('')||'<p class="muted">Žiadne signály po kalibrácii.</p>';
@@ -1805,7 +1939,7 @@ function buildReport(){
     ${tile('activity','Maximum',Math.round(maxIdx)+' %','najvyššia intenzita',levelOf(maxIdx).c)}
     ${tile('zap','Signály / zhluky',post.length+' / '+clusters,'normál '+(rate*60).toFixed(1)+' b/min','#A78BFA')}
     ${tile('flag','Kľúčové otázky',s.markers.length,ranked.filter(r=>r.ratio>=2.5).length+' s výraznou reakciou','#FBBF24')}
-    ${tile('shield','Spoľahlivosť',confAvg==null?'–':confAvg+' %','tvár viditeľná, fps, kanály',confAvg==null?null:confAvg>=70?'#34D399':confAvg>=45?'#FBBF24':'#F43F5E')}
+    ${tile('shield','Spoľahlivosť',confAvg==null?'–':confAvg+' %','tvár viditeľná, fps, kanály',confAvg==null?null:confAvg>=70?'#00FFB3':confAvg>=45?'#FBBF24':'#FF2E93')}
   </div>
   <div class="disclaimer">${icon('alert')}<div>Všetky signály sú <b>indikátory</b> (stres, záťaž, emócia), nie dôkaz klamstva. Ekman aj Vrij upozorňujú: žiadny znak nie je pre klamstvo špecifický. Rozhoduje overenie faktov.</div></div>
   ${talk}
@@ -1859,7 +1993,7 @@ $('#rClaude').onclick=async()=>{
   if(!tr){ out.innerHTML='<div class="card muted" style="display:flex;gap:10px;align-items:center">Prepis je prázdny – nie je čo analyzovať.</div>'; return; }
   try{
     const r=await askClaude(`Si skúsený analytik výpovedí (metódy: Verifiability Approach, Strategic Use of Evidence, analýza konzistencie). Dostaneš strojový prepis rozhovoru (nie je rozlíšené, kto hovorí; môžu byť chyby prepisu), označené kľúčové otázky a behaviorálne signály s časmi.\n\nPREPIS:\n${tr}\n\nKĽÚČOVÉ OTÁZKY:\n${mk||'(žiadne)'}\n\nBEHAVIORÁLNE SIGNÁLY (slabé indikátory stresu, nie dôkazy):\n${ev||'(žiadne)'}\n\nVýstup v sekciách:\n1. Rozpory a zmeny verzie\n2. Vyhýbavé alebo neúplné odpovede\n3. Kde chýbajú overiteľné detaily\n4. Miesta, kde sa obsah a behaviorálne signály zhodujú\n5. Konkrétne otázky na ďalší rozhovor (5–8), vrátane toho, čo overiť mimo rozhovoru\n\n${AI_RULES}`,3000);
-    out.innerHTML=`<div class="card"><h3><span class="ic" style="background:rgba(34,211,238,.14);color:#22D3EE">${icon('sparkles')}</span>Hĺbková AI analýza</h3><pre class="ai">${esc(r)}</pre>${aiBadge()}</div>`;
+    out.innerHTML=`<div class="card"><h3><span class="ic" style="background:rgba(34,211,238,.14);color:#00FFC6">${icon('sparkles')}</span>Hĺbková AI analýza</h3><pre class="ai">${esc(r)}</pre>${aiBadge()}</div>`;
   }catch(e){ out.innerHTML=`<div class="card" style="color:var(--r)">${esc(e.message)}</div>`; }
 };
 
@@ -1953,13 +2087,13 @@ $('#tanal').onclick=()=>{
   </div></div>
   <div class="grid3" style="margin-bottom:14px">
     <div class="stat"><div class="si">${icon('msg')}</div><div class="k">Správy</div><div class="big">${res.length}</div><div class="sub">${answers.length} odpovedí na otázku</div></div>
-    <div class="stat"><div class="si" style="background:#F43F5E22;color:#F43F5E">${icon('alert')}</div><div class="k">Vyčnievajúce</div><div class="big">${flagged.length}</div><div class="sub">z toho odpovede: ${answers.filter(r=>r.score>=25).length}</div></div>
-    <div class="stat"><div class="si" style="background:#22D3EE22;color:#22D3EE">${icon('list')}</div><div class="k">Normál – detaily</div><div class="big">${A.medD.toFixed(1)}</div><div class="sub">na 100 slov · „ja“ ${A.medFp.toFixed(1)} %</div></div>
+    <div class="stat"><div class="si" style="background:#FF2E9322;color:#FF2E93">${icon('alert')}</div><div class="k">Vyčnievajúce</div><div class="big">${flagged.length}</div><div class="sub">z toho odpovede: ${answers.filter(r=>r.score>=25).length}</div></div>
+    <div class="stat"><div class="si" style="background:#00FFC622;color:#00FFC6">${icon('list')}</div><div class="k">Normál – detaily</div><div class="big">${A.medD.toFixed(1)}</div><div class="sub">na 100 slov · „ja“ ${A.medFp.toFixed(1)} %</div></div>
     <div class="stat"><div class="si" style="background:#A78BFA22;color:#A78BFA">${icon('clock')}</div><div class="k">Normál – odpoveď</div><div class="big">${A.medDelay?Math.round(A.medDelay)+' min':'–'}</div><div class="sub">dĺžka ~${Math.round(A.medW)} slov</div></div>
   </div>
   ${Object.keys(byCue).length?`<div class="card"><h3><span class="ic">${icon('target')}</span>Najčastejšie signály</h3>${Object.entries(byCue).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="bl" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 34px"><b><span class="dot" style="background:${GROUPS[CUES[k].g].color}"></span>${esc(CUES[k].label)}</b><div class="mbar" style="height:10px"><div style="width:${100*n/maxC}%;background:${GROUPS[CUES[k].g].color}"></div></div><em>${n}×</em></div>`).join('')}</div>`:''}
-  <div class="card"><h3><span class="ic" style="background:#F43F5E22;color:#F43F5E">${icon('alert')}</span>Najvýraznejšie správy</h3><div class="msgs">${flagged.slice(0,15).map(msgHtml).join('')||'<p class="muted" style="margin:0">Nič výrazné.</p>'}</div></div>
-  <div class="card"><details><summary style="cursor:pointer;font-weight:700;display:flex;align-items:center;gap:9px"><span class="ic" style="width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(110,139,255,.14);color:#6E8BFF">${icon('list')}</span>Všetky správy (${res.length})</summary><div class="msgs" style="margin-top:8px">${res.map(msgHtml).join('')}</div></details></div>
+  <div class="card"><h3><span class="ic" style="background:#FF2E9322;color:#FF2E93">${icon('alert')}</span>Najvýraznejšie správy</h3><div class="msgs">${flagged.slice(0,15).map(msgHtml).join('')||'<p class="muted" style="margin:0">Nič výrazné.</p>'}</div></div>
+  <div class="card"><details><summary style="cursor:pointer;font-weight:700;display:flex;align-items:center;gap:9px"><span class="ic" style="width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(25,230,255,.14);color:#19E6FF">${icon('list')}</span>Všetky správy (${res.length})</summary><div class="msgs" style="margin-top:8px">${res.map(msgHtml).join('')}</div></details></div>
   <div id="taiOut"></div>`;
   setTimeout(()=>$('#tout').scrollIntoView({behavior:'smooth',block:'start'}),50);
 };
@@ -1970,7 +2104,7 @@ $('#tclaude').onclick=async()=>{
   if(conv.length>150000) conv=conv.slice(-150000);
   try{
     const r=await askClaude(`Si skúsený analytik výpovedí. Analyzuj písanú konverzáciu so zameraním na osobu „${target}“.\n\nKONVERZÁCIA:\n${conv}\n\nVýstup v sekciách:\n1. Rozpory a zmeny verzie (s citáciou a dátumom)\n2. Otázky, na ktoré neodpovedala priamo\n3. Tvrdenia bez overiteľných detailov tam, kde by sa dali čakať\n4. Nezvyčajné zmeny štýlu (dĺžka, tón, rýchlosť odpovede) pri konkrétnych témach\n5. Čo si overiť mimo konverzácie a aké otázky položiť (5–8)\n\n${AI_RULES}`,3000);
-    box.innerHTML=`<div class="card"><h3><span class="ic" style="background:rgba(34,211,238,.14);color:#22D3EE">${icon('sparkles')}</span>Hĺbková AI analýza</h3><pre class="ai">${esc(r)}</pre>${aiBadge()}</div>`;
+    box.innerHTML=`<div class="card"><h3><span class="ic" style="background:rgba(34,211,238,.14);color:#00FFC6">${icon('sparkles')}</span>Hĺbková AI analýza</h3><pre class="ai">${esc(r)}</pre>${aiBadge()}</div>`;
   }catch(e){ box.innerHTML=`<div class="card" style="color:var(--r)">${esc(e.message)}</div>`; }
 };
 
@@ -2077,6 +2211,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{ if(!/INPUT|TEXTAREA|SE
 if(APP){ try{ window.onNativeReport&&window.onNativeReport(); }catch(e){} try{ window.onNativeShare&&window.onNativeShare(); }catch(e){} }
 window.__ai={askAI,listModels,PROVS,AIT,callProvider,rankList,LAST:()=>LAST_AI};
 try{ localStorage.setItem('ota_ok',String(WEB_BUILD)); }catch(e){}
+(function(){ const rm=()=>{ const b=document.getElementById('boot'); if(b) b.remove(); const l=document.getElementById('ld'); if(l) l.remove(); }; const wait=Math.max(0,650-(performance.now()-(window.__t0||0))); setTimeout(rm,wait); })();
 window.__test={analyzeText,parseChat,analyzeChat,setChat:c=>CHAT=c,reversals,detectPitch};
 </script>
 </body>
