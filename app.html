@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#02060C">
 <title>Analyzátor – behaviorálna analýza</title>
-<meta name="web-build" content="10" data-version="2.4.0">
+<meta name="web-build" content="11" data-version="2.5.0">
 <style>
 :root{
   --bg:#070A12;--bg2:#0B1020;--card:#0F1524;--card2:#151C2F;--card3:#1B2338;--line:rgba(148,163,184,.10);--line2:rgba(148,163,184,.18);
@@ -356,6 +356,66 @@ button.vseg{display:block;text-align:left;width:100%;padding:9px 11px;border:1px
 .bcnt{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .bcnt span{font:500 11px var(--mono);border:1px solid var(--line2);border-radius:4px;padding:4px 7px;color:var(--t2)} .bcnt b{color:var(--a)}
 @media (prefers-reduced-motion:reduce){#bioCard.beat .hb,.spin{animation:none}}
+
+/* ===== v2.5 Forenzný panel (jantárový HUD) ===== */
+.fzbar{display:flex;gap:8px;align-items:center;margin:10px 2px 0}
+.fzbar button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,176,32,.35);background:rgba(255,140,20,.07);color:#FFB547;font:700 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;cursor:pointer}
+.fzbar button.on{background:linear-gradient(135deg,#FFB020,#FF7A18);color:#1a0e00;border-color:transparent}
+.fzbar small{color:var(--m);font-size:11px}
+.fz{--fz:#FFB020;--fz2:#FF7A18;--fzd:rgba(255,176,32,.16);--fzm:rgba(255,200,120,.55);margin-top:10px;padding:10px;border-radius:14px;background:linear-gradient(180deg,#0d0803,#070401);border:1px solid rgba(255,176,32,.28);color:#FFC56B;font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;font-size:11px;line-height:1.35;overflow:hidden;box-shadow:0 0 0 1px rgba(255,140,20,.05) inset,0 10px 30px -16px #000}
+.fz *{box-sizing:border-box}
+.fz .fzh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--fzd);padding-bottom:7px;margin-bottom:8px}
+.fz .fzh b{font-size:14px;letter-spacing:.14em;color:#FFC35A;text-shadow:0 0 10px rgba(255,160,30,.45)}
+.fz .tag{font-size:9px;letter-spacing:.12em;padding:2px 6px;border:1px solid rgba(255,176,32,.5);border-radius:4px;color:#FFB020}
+.fz .fzh .sub{flex-basis:100%;font-size:10px;color:var(--fzm);letter-spacing:.04em}
+.fz .fzh .inf{margin-left:auto;width:24px;height:24px;border-radius:50%;border:1px solid rgba(255,176,32,.5);background:transparent;color:#FFB020;font:700 12px ui-monospace,monospace;cursor:pointer}
+.fz .fr{position:relative;border:1px solid var(--fzd);border-radius:6px;overflow:hidden;background:#000;aspect-ratio:16/10}
+.fz .fr canvas{display:block;width:100%;height:100%}
+.fz .fr .lb{position:absolute;left:8px;top:6px;font-size:10px;letter-spacing:.12em;color:#FFC35A;background:rgba(0,0,0,.5);padding:1px 5px}
+.fz .cap{margin:8px 0;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px;font-weight:700;color:#FFD58A;letter-spacing:.01em;padding:4px 6px;border-left:2px solid var(--fz);border-right:2px solid var(--fz);background:rgba(255,150,20,.04)}
+.fz .cap.dim{font-size:12px;color:var(--fzm);font-weight:400}
+.fz .row3{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.fz .row3>div{border:1px solid var(--fzd);border-radius:6px;padding:5px 8px;min-width:0}
+.fz .k{font-size:9px;letter-spacing:.14em;color:var(--fzm);display:block}
+.fz .v{font-size:15px;font-weight:700;color:#FFC35A;white-space:nowrap}
+.fz .slider{position:relative;height:5px;margin-top:5px;background:linear-gradient(90deg,#2a8a55,#6b5a20,#a33);border-radius:3px}
+.fz .slider i{position:absolute;top:-3px;width:3px;height:11px;background:#fff;border-radius:1px;transform:translateX(-50%)}
+.fz .vd{font-size:12px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+.fz .eyes{display:grid;grid-template-columns:1.35fr 1fr .95fr .95fr;gap:6px;margin-bottom:8px}
+.fz .pn{border:1px solid var(--fzd);border-radius:6px;padding:4px;min-width:0;position:relative}
+.fz .pn .k{margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.04em}
+.fz .eyes .pn .k{font-size:8px;letter-spacing:.02em}
+.fz .sp .pn .k{overflow:visible;text-overflow:clip}
+.fz .pn canvas{display:block;width:100%;aspect-ratio:1/1;background:#050301}
+.fz .pn .ft{font-size:8px;color:#FFC35A;margin-top:3px;white-space:nowrap;overflow:hidden;letter-spacing:-.02em}
+.fz .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
+.fz .stats>div{border:1px solid var(--fzd);border-radius:6px;padding:4px 3px;min-width:0;overflow:hidden}
+.fz .stats .k{font-size:7.5px;letter-spacing:.04em;white-space:nowrap}
+.fz .stats .v{font-size:12px;white-space:nowrap}
+.fz .stats .v{font-size:13px}
+.fz .sp{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.fz .sp .pn canvas{aspect-ratio:auto;height:46px}
+.fz .tl{border:1px solid var(--fzd);border-radius:6px;padding:4px;margin-bottom:8px}
+.fz .tl canvas{display:block;width:100%;height:170px}
+.fz .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fz .tile{border:1px solid var(--fzd);border-radius:6px;padding:5px;min-width:0;position:relative}
+.fz .tile .v{font-size:14px}
+.fz .tile .u{font-size:9px;color:var(--fzm);margin-left:2px}
+.fz .tile canvas{display:block;width:100%;height:22px;margin-top:2px}
+.fz .ev{display:inline-block;margin-top:3px;font-size:8px;letter-spacing:.08em;padding:1px 4px;border-radius:3px;border:1px solid}
+.fz .ev.myth{color:#FF6B6B;border-color:rgba(255,107,107,.5)}
+.fz .ev.study{color:#7BE0A0;border-color:rgba(123,224,160,.5)}
+.fz .ev.weak{color:#FFD166;border-color:rgba(255,209,102,.5)}
+.fz .ev.mixed{color:#C9B8FF;border-color:rgba(201,184,255,.5)}
+.fz .note{margin-top:8px;font-size:10px;color:var(--fzm)}
+.fz .info{display:none;margin-top:8px;padding:8px;border:1px dashed rgba(255,176,32,.4);border-radius:6px;font-size:10.5px;color:#FFD9A0}
+.fz .info.open{display:block}
+.fz .info b{color:#FFC35A}
+.fz .info ul{margin:4px 0 0;padding-left:16px}
+.fzrep{font-family:ui-monospace,Menlo,Consolas,monospace}
+@media (max-width:360px){ .fz .eyes{grid-template-columns:1fr 1fr} .fz .stats{grid-template-columns:repeat(3,1fr)} .fz .tiles{grid-template-columns:repeat(2,1fr)} }
+
+.fz .pn .ft{white-space:normal;line-height:1.25}
 </style>
 </head>
 <body>
@@ -2634,6 +2694,376 @@ window.__ai={askAI,listModels,PROVS,AIT,callProvider,rankList,LAST:()=>LAST_AI};
 try{ localStorage.setItem('ota_ok',String(WEB_BUILD)); }catch(e){}
 (function(){ const rm=()=>{ const b=document.getElementById('boot'); if(b) b.remove(); const l=document.getElementById('ld'); if(l) l.remove(); }; const wait=Math.max(0,650-(performance.now()-(window.__t0||0))); setTimeout(rm,wait); })();
 window.__test={analyzeText,parseChat,analyzeChat,setChat:c=>CHAT=c,reversals,detectPitch};
+
+/* =====================================================================
+   v2.5 – FORENZNÝ PANEL (jantárový HUD): pohľad, dúhovky, viečka, hlas, index odchýlok od baseline
+   ===================================================================== */
+const FZ=(function(){
+  const MONO='ui-monospace,Menlo,Consolas,monospace';
+  const EV={myth:['MÝTUS','myth'],study:['ŠTÚDIA','study'],weak:['SLABÁ ŠTÚDIA','weak'],mixed:['ZMIEŠANÉ','mixed']};
+  let on=false; try{ on=localStorage.getItem('fz_on')==='1'; }catch(e){}
+  let root=null, repRoot=null, raf=0, lastDraw=0, eyesTick=0;
+  const EWC=document.createElement('canvas'); EWC.width=120; EWC.height=80;
+  const clamp01=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+  const push=(a,x,t,win)=>{ a.push(x); while(a.length && t-a[0].t>win) a.shift(); };
+  const f2=(v,d=1)=>v==null||!isFinite(v)?'—':(+v).toFixed(d);
+
+  function mk(){
+    return {pts:[],path:[],sacT:[],lastJump:null,fixStart:null,fixDur:0,fixRef:null,inSac:false,sync:null,shake:null,lidOpen:null,lidRef:null,
+      blinks:[],head:[],headV:null,lip:null,idx:null,verdict:'neu',series:[],hist:{pitch:[],db:[],rate:[],blink:[],head:[],gaze:[],lip:[],hands:[],shake:[],lids:[]},
+      lastSec:-1,irisL:null,irisR:null,gx:0,gy:0,eyeOk:false,t:0,face:false,handsN:0,handEv:[],lastHandT:-9,closed:false,n:0,cal:{},rate:null,rateSrc:''};
+  }
+  function st(s){ if(!s.fz) s.fz=mk(); return s.fz; }
+
+  /* ---------- meranie z tváre ---------- */
+  function eyeGeom(lm,c,a,b,top,bot,W,H){
+    const P=i=>({x:lm[i].x*W,y:lm[i].y*H});
+    const A=P(a),B=P(b),C=P(c),T=P(top),Bo=P(bot);
+    let ux=B.x-A.x, uy=B.y-A.y; const L=Math.hypot(ux,uy)||1; ux/=L; uy/=L;
+    const vx=-uy, vy=ux;
+    const mx=(A.x+B.x)/2, my=(A.y+B.y)/2;
+    const gx=((C.x-mx)*ux+(C.y-my)*uy)/L;           // -0.5..0.5 pozdĺž oka
+    const gy=((C.x-mx)*vx+(C.y-my)*vy)/L;           // kolmo na os oka
+    let d=0; for(let k=1;k<=4;k++){ const q=P(c+k); d+=Math.hypot(q.x-C.x,q.y-C.y); } d/=2; // priemer dúhovky v px
+    const ear=Math.hypot(T.x-Bo.x,T.y-Bo.y)/L;
+    return {gx,gy,dia:d,ew:L,ear,cx:C.x,cy:C.y,A,B};
+  }
+  function corr(a,b){ const n=Math.min(a.length,b.length); if(n<6) return null; let ma=0,mb=0; for(let i=0;i<n;i++){ma+=a[i];mb+=b[i];} ma/=n; mb/=n; let s=0,sa=0,sb=0; for(let i=0;i<n;i++){ const x=a[i]-ma,y=b[i]-mb; s+=x*y; sa+=x*x; sb+=y*y; } return sa<1e-9||sb<1e-9?null:s/Math.sqrt(sa*sb); }
+
+  function face(lm,bx,t){
+    if(!S||!lm||lm.length<478||!bx) return;
+    const F=st(S), W=vid.videoWidth, H=vid.videoHeight; if(!W||!H) return;
+    // ľavé oko na obraze = body 33/133, dúhovka 468; pravé = 362/263, dúhovka 473
+    const L=eyeGeom(lm,468,33,133,159,145,W,H), R=eyeGeom(lm,473,362,263,386,374,W,H);
+    const bl=((S.sm&&S.sm[43])||0);
+    F.face=true; F.t=t; F.n++;
+    F.irisL={...L}; F.irisR={...R};
+    const fw=(bx.x1-bx.x0)*W;
+    // hlava: posun nosa v šírkach tváre za sekundu
+    const nx=lm[1].x*W, ny=lm[1].y*H;
+    const hp=F.head; const prev=hp.length?hp[hp.length-1]:null;
+    hp.push({t,x:nx,y:ny,fw}); while(hp.length && t-hp[0].t>1.0) hp.shift();
+    if(prev && t>prev.t && fw>1){ const v=Math.hypot(nx-prev.x,ny-prev.y)/fw/(t-prev.t); F.headV=F.headV==null?v:F.headV*.6+v*.4; }
+    F.lip=S.sm? (S.sm[23]||0) : 0;
+    const open=bl<.5;
+    const gx=(L.gx+R.gx)/2, gy=(L.gy+R.gy)/2;
+    F.gx=gx; F.gy=gy; F.eyeOk=open;
+    if(t<F.lastT-0.5){ F.pts=[]; } F.lastT=t;
+    if(open){
+      F.pts.push({t,x:gx,y:gy,lx:L.gx,rx:R.gx,ly:L.gy,ry:R.gy});
+      while(F.pts.length && t-F.pts[0].t>4) F.pts.shift();
+      F.path.push({t,x:gx,y:gy}); while(F.path.length && t-F.path[0].t>2) F.path.shift();
+      // sakády: rýchlosť pohľadu (šírky oka / s)
+      const n=F.pts.length;
+      if(n>=2){ const a=F.pts[n-2], b=F.pts[n-1], dt=b.t-a.t;
+        if(dt>0.02 && dt<0.4){ const d=Math.hypot(b.x-a.x,b.y-a.y), v=d/dt;
+          if(!F.inSac && d>0.06 && (v>1.1 || (dt>0.2 && d>0.08))){ F.inSac=true; F.sacT.push(t); F.sacAmp=d; F.sacStart={x:a.x,y:a.y}; }
+          else if(F.inSac){ F.sacAmp=Math.hypot(b.x-F.sacStart.x,b.y-F.sacStart.y); if(v<0.5){ F.inSac=false; F.lastJump=F.sacAmp; F.fixStart=t; F.fixRef={x:b.x,y:b.y}; } }
+        } }
+      // fixácia: držanie pohľadu v okolí
+      if(F.fixStart==null){ F.fixStart=t; F.fixRef={x:gx,y:gy}; }
+      if(F.fixRef && Math.hypot(gx-F.fixRef.x,gy-F.fixRef.y)>0.07 && !F.inSac){ F.fixStart=t; F.fixRef={x:gx,y:gy}; }
+      F.fixDur=F.inSac?0:Math.max(0,t-F.fixStart);
+      while(F.sacT.length && t-F.sacT[0]>60) F.sacT.shift();
+      // L/R sync: korelácia pohybu ľavej a pravej dúhovky (2 s)
+      const w=F.pts.filter(p=>t-p.t<=2);
+      const cx1=corr(w.map(p=>p.lx),w.map(p=>p.rx)), cy1=corr(w.map(p=>p.ly),w.map(p=>p.ry));
+      F.sync=cx1==null?cy1:(cy1==null?cx1:(cx1+cy1)/2);
+      // chvenie oka: zvyšok po vyhladení (kĺzavý priemer 5 vzoriek), RMS v % šírky oka
+      if(w.length>=5){ let s=0,c=0; for(let i=1;i<w.length-1;i++){ const ax=(w[i-1].x+w[i].x+w[i+1].x)/3, ay=(w[i-1].y+w[i].y+w[i+1].y)/3; s+=(w[i].x-ax)**2+(w[i].y-ay)**2; c++; } F.shake=c?Math.sqrt(s/c)*100:null; }
+    }
+    // viečka
+    const ear=(L.ear+R.ear)/2;
+    if(!F.closed && (F.lidRef==null || ear>F.lidRef*.85) && bl<.35) F.lidRef=F.lidRef==null?ear:F.lidRef*.97+ear*.03;
+    F.lidOpen=F.lidRef?clamp01(ear/F.lidRef,0,1.15)*100:null;
+    if(S.ear){ F.blinks=S.ear.blinks; F.closed=S.ear.closed; }
+    // baseline pre forenzný index – zbiera sa počas kalibrácie
+    if(!S.baseReady && t>=S.baseStart && t<S.baseEnd && open){
+      const add=(k,v)=>{ if(v==null||!isFinite(v)) return; (F.cal[k]||(F.cal[k]=[])).push(v); };
+      add('head',F.headV); add('lip',F.lip); add('shake',F.shake); add('gx',gx); add('gy',gy);
+    }
+    eyesTick++;
+    if(on && eyesTick%1===0) cropEyes();
+  }
+  function noFace(){ if(S&&S.fz){ S.fz.face=false; } }
+
+  function cropEyes(){
+    const F=S&&S.fz; if(!F||!F.irisL) return;
+    const now_=performance.now(); if(now_-(F.cropAt||0)<60) return; F.cropAt=now_;
+    [['fzEL',F.irisL],['fzER',F.irisR]].forEach(([id,E],k)=>{
+      const c=document.getElementById(id); if(!c||!E) return;
+      const g=c.getContext('2d'); const cw=c.width, ch=c.height;
+      const ew=E.ew*1.9, eh=ew*ch/cw;
+      try{ g.drawImage(vid,E.cx-ew/2,E.cy-eh/2,ew,eh,0,0,cw,ch); }catch(e){ return; }
+      const sc=cw/ew; const r=E.dia/2*sc;
+      g.strokeStyle='#FFB020'; g.lineWidth=1.5; g.beginPath(); g.arc(cw/2+(0),ch/2,r,0,6.2832); g.stroke();
+      g.fillStyle='#FF3B3B'; g.beginPath(); g.arc(cw/2,ch/2,2,0,7); g.fill();
+      g.strokeStyle='rgba(255,176,32,.5)'; g.beginPath(); g.moveTo(cw/2-r-6,ch/2); g.lineTo(cw/2+r+6,ch/2); g.moveTo(cw/2,ch/2-r-6); g.lineTo(cw/2,ch/2+r+6); g.stroke();
+    });
+  }
+
+  /* ---------- hlas / tempo ---------- */
+  function words(){ const tr=(S&&S.transcript)||[]; const out=[]; for(const u of tr){ const ws=String(u.text||'').trim().split(/\s+/).filter(Boolean); ws.forEach((w,i)=>out.push({t:u.t+(u.t1!=null?(u.t1-u.t)*i/Math.max(1,ws.length):i*0.35),w})); } return out; }
+  function rateInfo(t){
+    const ws=words();
+    if(ws.length>=4){ const n=ws.filter(x=>t-x.t<=15&&x.t<=t).length; return {v:n/Math.min(15,Math.max(3,t)),src:'slová/s (prepis)'}; }
+    const v=S&&S.lastVoice&&Math.abs(t-S.lastVoice.t)<8?S.lastVoice.tempo:null;
+    if(v!=null) return {v:v/1.5,src:'slová/s (odhad zo slabík)'};
+    return {v:null,src:''};
+  }
+
+  /* ---------- index ---------- */
+  function zOf(k,v,floor){ const a=S.fz.cal[k]; if(!a||a.length<8||v==null) return null; const m=avg(a), s=sd(a); return (v-m)/(Math.max(s,floor)); }
+  function computeIdx(t){
+    const F=S.fz; if(!S.baseReady) return null;
+    const parts=[];
+    const add=(z,w,two)=>{ if(z==null||!isFinite(z)) return; const a=two?Math.abs(z):Math.max(0,z); parts.push([w,Math.max(0,a-1)]); };
+    add(zOf('head',F.headV,.05),.8);
+    add(zOf('lip',F.lip,.05),.6);
+    add(zOf('shake',F.shake,.15),.5);
+    if(F.cal.gx&&F.cal.gx.length>=8){ const mx=avg(F.cal.gx), my=avg(F.cal.gy), sxy=Math.max(.03,Math.hypot(sd(F.cal.gx),sd(F.cal.gy))); add(Math.hypot(F.gx-mx,F.gy-my)/sxy,.4); }
+    const br=blinkRate(t); if(S.B.blink&&S.B.blink.mean!=null&&br!=null) add((br-S.B.blink.mean)/Math.max(S.B.blink.sd||0,4),.6,true);
+    const lv=S.lastVoice&&Math.abs(t-S.lastVoice.t)<8?S.lastVoice:null;
+    if(lv&&lv.f0&&S.B.pitch&&S.B.pitch.mean!=null) add((lv.f0-S.B.pitch.mean)/Math.max(S.B.pitch.sd||0,8),.7);
+    // udalosti (existujúci index) – krátkodobé signály
+    const ev=S.idx||0;
+    const wsum=parts.reduce((a,p)=>a+p[0],0), zs=parts.reduce((a,p)=>a+p[0]*p[1],0);
+    const cont=wsum?100*(1-Math.exp(-(zs/wsum)/1.1)):0;
+    const raw=Math.max(cont, ev*0.9);
+    return clamp01(raw,0,100);
+  }
+  function blinkRate(t){ const b=(S.ear&&S.ear.blinks)||[]; if(t<6) return null; const win=Math.min(30,Math.max(5,t-S.baseStart)); return b.filter(x=>t-x<=win&&x<=t).length*60/win; }
+  function verdictOf(F,v){
+    if(v==null) return F.verdict;
+    if(F.verdict==='lie'){ if(v<56) F.verdict=v<=44?'truth':'neu'; }
+    else if(F.verdict==='truth'){ if(v>44) F.verdict=v>=56?'lie':'neu'; }
+    else { if(v>=60) F.verdict='lie'; else if(v<=40) F.verdict='truth'; }
+    return F.verdict;
+  }
+
+  function tick(t){
+    if(!S||!S.fz) return; const F=S.fz;
+    const raw=computeIdx(t);
+    if(raw!=null){ F.idx=F.idx==null?raw:F.idx*.7+raw*.3; verdictOf(F,F.idx); F.series.push({t:+t.toFixed(2),v:+F.idx.toFixed(2),b:false}); }
+    else F.series.push({t:+t.toFixed(2),v:null,b:true});
+    const sec=Math.floor(t);
+    if(sec!==F.lastSec){ F.lastSec=sec;
+      const lv=S.lastVoice&&Math.abs(t-S.lastVoice.t)<8?S.lastVoice:null;
+      const ri=rateInfo(t); F.rate=ri.v; F.rateSrc=ri.src;
+      const h=F.hist, put=(k,v)=>push(h[k],{t,v},t,90);
+      put('pitch',lv?lv.f0:null); put('db',lv?lv.db:null); put('rate',ri.v); put('blink',blinkRate(t)); put('head',F.headV);
+      const away=S.feat&&S.feat.length?S.feat[S.feat.length-1].gaze:null; put('gaze',away==null?null:away*100);
+      put('lip',F.lip==null?null:F.lip*100); put('shake',F.shake); put('lids',F.lidOpen);
+      put('hands',MODELS.hand?(S.handSince!=null||S.mouthSince!=null?1:0):null);
+    }
+  }
+
+  /* ---------- kreslenie ---------- */
+  function fit(c){ const dpr=Math.min(2,window.devicePixelRatio||1), W=c.clientWidth, H=c.clientHeight; if(!W||!H) return null; const cw=Math.round(W*dpr), ch=Math.round(H*dpr); if(c.width!==cw||c.height!==ch){ c.width=cw; c.height=ch; } const x=c.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,W,H); return {x,W,H}; }
+  const AMBER='#FFB020', DIM='rgba(255,176,32,.22)';
+  function grid(x,W,H,n){ x.strokeStyle='rgba(255,176,32,.12)'; x.lineWidth=1; for(let i=1;i<n;i++){ x.beginPath(); x.moveTo(W*i/n,0); x.lineTo(W*i/n,H); x.stroke(); x.beginPath(); x.moveTo(0,H*i/n); x.lineTo(W,H*i/n); x.stroke(); } }
+  function drawFrame(c,s){
+    const f=fit(c); if(!f) return; const {x,W,H}=f;
+    const vw=vid.videoWidth, vh=vid.videoHeight;
+    x.fillStyle='#000'; x.fillRect(0,0,W,H);
+    if(vw&&vh&&(s.running||s.fileUrl||vid.src)){ const sc=Math.max(W/vw,H/vh), dw=vw*sc, dh=vh*sc; try{ x.drawImage(vid,(W-dw)/2,(H-dh)/2,dw,dh);
+      // prepočet súradníc landmarkov
+      const bx=s.faceBox; if(bx&&s.fz&&s.fz.face){ const X=v=>(W-dw)/2+v*vw*sc, Y=v=>(H-dh)/2+v*vh*sc; const x0=X(bx.x0),y0=Y(bx.y0),x1=X(bx.x1),y1=Y(bx.y1),L=Math.min(x1-x0,y1-y0)*.22;
+        x.strokeStyle=AMBER; x.lineWidth=2; x.beginPath(); x.moveTo(x0,y0+L);x.lineTo(x0,y0);x.lineTo(x0+L,y0); x.moveTo(x1-L,y0);x.lineTo(x1,y0);x.lineTo(x1,y0+L); x.moveTo(x1,y1-L);x.lineTo(x1,y1);x.lineTo(x1-L,y1); x.moveTo(x0+L,y1);x.lineTo(x0,y1);x.lineTo(x0,y1-L); x.stroke(); } }catch(e){} }
+    const L=16; x.strokeStyle='rgba(255,176,32,.8)'; x.lineWidth=2; x.beginPath();
+    [[4,4,1,1],[W-4,4,-1,1],[4,H-4,1,-1],[W-4,H-4,-1,-1]].forEach(([a,b,sx,sy])=>{ x.moveTo(a+sx*L,b); x.lineTo(a,b); x.lineTo(a,b+sy*L); }); x.stroke();
+  }
+  function drawPath(c,F){
+    const f=fit(c); if(!f) return; const {x,W,H}=f; grid(x,W,H,4);
+    const P=F.path; if(P.length<2) return;
+    const t1=P[P.length-1].t;
+    let mx=0,my=0; P.forEach(p=>{mx+=p.x;my+=p.y;}); mx/=P.length; my/=P.length;
+    let ext=0.06; P.forEach(p=>{ ext=Math.max(ext,Math.abs(p.x-mx),Math.abs(p.y-my)); });
+    const k=0.42/ext;
+    const X=v=>W/2+(v-mx)*W*k, Y=v=>H/2+(v-my)*H*k;
+    x.fillStyle='rgba(255,200,120,.55)'; x.font='700 7px '+MONO; x.fillText('±'+ext.toFixed(2),2,H-3);
+    x.lineWidth=1.5;
+    for(let i=1;i<P.length;i++){ const a=P[i-1],b=P[i]; const age=(t1-b.t)/2; x.strokeStyle='rgba(255,'+Math.round(176-60*age)+',32,'+(1-age*.75).toFixed(2)+')'; x.beginPath(); x.moveTo(X(a.x),Y(a.y)); x.lineTo(X(b.x),Y(b.y)); x.stroke(); }
+    const l=P[P.length-1]; x.fillStyle='#fff'; x.beginPath(); x.arc(X(l.x),Y(l.y),2.5,0,7); x.fill();
+  }
+  function drawTarget(c,F){
+    const f=fit(c); if(!f) return; const {x,W,H}=f; const cx=W/2, cy=H/2, r=Math.min(W,H)/2-11;
+    x.strokeStyle=DIM; x.lineWidth=1; [1,.66,.33].forEach(k=>{ x.beginPath(); x.arc(cx,cy,r*k,0,7); x.stroke(); });
+    x.beginPath(); x.moveTo(cx-r,cy); x.lineTo(cx+r,cy); x.moveTo(cx,cy-r); x.lineTo(cx,cy+r); x.stroke();
+    x.fillStyle='rgba(255,200,120,.7)'; x.font='700 8px '+MONO; x.textAlign='center';
+    x.fillText('U',cx,8); x.fillText('D',cx,H-2); x.fillText('L',6,cy+3); x.fillText('R',W-6,cy+3); x.textAlign='left';
+    if(F.face){ const px=cx+clamp01(F.gx,-.5,.5)*2*r, py=cy+clamp01(F.gy*2.2,-.5,.5)*2*r; x.fillStyle=F.eyeOk?AMBER:'#886633'; x.beginPath(); x.arc(px,py,4,0,7); x.fill(); x.strokeStyle='#fff'; x.lineWidth=1; x.beginPath(); x.arc(px,py,6.5,0,7); x.stroke(); }
+  }
+  function spark(c,arr,col,opt={}){
+    const f=fit(c); if(!f) return; const {x,W,H}=f;
+    const v=arr.filter(p=>p.v!=null&&isFinite(p.v)); if(v.length<2){ x.strokeStyle=DIM; x.beginPath(); x.moveTo(0,H-2); x.lineTo(W,H-2); x.stroke(); return; }
+    let lo=Math.min(...v.map(p=>p.v)), hi=Math.max(...v.map(p=>p.v)); if(opt.min0) lo=Math.min(lo,0); if(hi-lo<1e-6){ hi+=1; lo-=1; }
+    const t0=arr[0].t, t1=arr[arr.length-1].t, span=Math.max(1,t1-t0);
+    x.strokeStyle=col||AMBER; x.lineWidth=1.3; x.beginPath(); let started=false;
+    for(const p of arr){ if(p.v==null||!isFinite(p.v)){ started=false; continue; } const X=(p.t-t0)/span*W, Y=H-2-(p.v-lo)/(hi-lo)*(H-4); if(!started){ x.moveTo(X,Y); started=true; } else x.lineTo(X,Y); }
+    x.stroke();
+  }
+  function drawTL(c,s){
+    const f=fit(c); if(!f) return; const {x,W,H}=f; const F=s.fz;
+    const dur=Math.max(10, s.running?now():(s.duration||now()), F.series.length?F.series[F.series.length-1].t:0);
+    const t0=0, t1=dur; const lab=34;
+    const X=t=>lab+(t-t0)/(t1-t0)*(W-lab-6);
+    const hTop=70, yLab=hTop+11, yVoice=hTop+16, hVoice=30, yWords=yVoice+hVoice+6, hWords=H-yWords-4;
+    // pásmo LIE / TRUTH
+    x.fillStyle='rgba(255,60,60,.07)'; x.fillRect(lab,4,W-lab-6,hTop/2-2);
+    x.fillStyle='rgba(60,220,140,.06)'; x.fillRect(lab,4+hTop/2,W-lab-6,hTop/2-2);
+    const Y=v=>4+(1-v/100)*(hTop-4);
+    x.font='700 8px '+MONO; x.fillStyle='#FF6B4A'; x.fillText('LOŽ?',2,12); x.fillStyle='rgba(255,200,120,.6)'; x.fillText('50',2,Y(50)+3); x.fillStyle='#7BE0A0'; x.fillText('PRAVDA?',2,hTop-2);
+    x.strokeStyle=DIM; x.setLineDash([3,3]); x.beginPath(); x.moveTo(lab,Y(50)); x.lineTo(W-6,Y(50)); x.stroke(); x.setLineDash([]);
+    // kalibrácia
+    x.fillStyle='rgba(255,255,255,.05)'; x.fillRect(X(s.baseStart||0),4,Math.max(0,X(Math.min(s.baseEnd||0,t1))-X(s.baseStart||0)),hTop);
+    const pts=F.series.filter(p=>p.v!=null);
+    if(pts.length>1){ x.lineWidth=1.8; x.strokeStyle=AMBER; x.beginPath(); pts.forEach((p,i)=>i?x.lineTo(X(p.t),Y(p.v)):x.moveTo(X(p.t),Y(p.v))); x.stroke();
+      const lp=pts[pts.length-1]; x.fillStyle='#fff'; x.beginPath(); x.arc(X(lp.t),Y(lp.v),3,0,7); x.fill(); }
+    for(const m of s.markers||[]){ x.strokeStyle='#FFE08A'; x.lineWidth=1; x.beginPath(); x.moveTo(X(m.t),4); x.lineTo(X(m.t),H-4); x.stroke(); }
+    // voice
+    x.fillStyle='rgba(255,200,120,.6)'; x.font='700 8px '+MONO; x.fillText('HLAS',2,yVoice+hVoice/2+3);
+    x.strokeStyle=DIM; x.strokeRect(lab,yVoice,W-lab-6,hVoice);
+    const vs=(s.voice||[]);
+    if(vs.length){ const bw=Math.max(1,(W-lab-6)/Math.max(vs.length,dur)); vs.forEach(v=>{ if(v.db==null) return; const h=clamp01((v.db+60)/60)*hVoice*.9; x.fillStyle=v.voiced>.2?AMBER:'rgba(255,176,32,.35)'; x.fillRect(X(v.t)-bw/2,yVoice+hVoice-h,Math.max(1,bw*.8),h); }); }
+    else { x.fillStyle='rgba(255,200,120,.5)'; x.font='8px '+MONO; x.fillText(s.source==='call'||s.audioOk===false?'zvuk nedostupný':'bez zvuku',lab+6,yVoice+hVoice/2+3); }
+    // words
+    x.fillStyle='rgba(255,200,120,.6)'; x.fillText('SLOVÁ',2,yWords+12);
+    x.strokeStyle=DIM; x.strokeRect(lab,yWords,W-lab-6,Math.max(10,hWords));
+    const ws=wordsOf(s); x.font='8px '+MONO;
+    const rowEnd=[-1e9,-1e9,-1e9];
+    for(const w of ws){ const xx=X(w.t); if(xx<lab||xx>W-8) continue; const tw=x.measureText(w.w.slice(0,12)).width;
+      let row=-1; for(let k=0;k<3;k++){ if(xx>=rowEnd[k]+3){ row=k; break; } }
+      x.strokeStyle='rgba(255,176,32,.4)'; x.beginPath(); x.moveTo(xx,yWords); x.lineTo(xx,yWords+3); x.stroke();
+      if(row<0) continue;
+      rowEnd[row]=xx+tw; x.fillStyle='#FFD58A'; x.fillText(w.w.slice(0,12),xx,yWords+10+row*9); }
+    if(!ws.length){ x.fillStyle='rgba(255,200,120,.5)'; x.fillText('bez prepisu',lab+6,yWords+12); }
+    // sekundy
+    x.fillStyle='rgba(255,200,120,.5)'; const step=dur>240?60:dur>90?30:dur>40?10:5; for(let t=0;t<=dur;t+=step){ x.fillText(t+'s',X(t)+1,yLab); }
+  }
+  function wordsOf(s){ const tr=s.transcript||[]; const out=[]; tr.forEach((u,j)=>{ const ws=String(u.text||'').trim().split(/\s+/).filter(Boolean); const nx=tr[j+1]; const span=Math.max(0.3,Math.min(nx?nx.t-u.t:ws.length*0.38, ws.length*0.6)); ws.forEach((w,i)=>out.push({t:u.t+span*i/Math.max(1,ws.length),w})); }); return out; }
+
+  /* ---------- DOM ---------- */
+  function panelHtml(id,report){
+    const tile=(k,code,ev,unit)=>'<div class="tile"><span class="k">'+code+'</span><span class="v" data-f="'+k+'">—</span><span class="u">'+unit+'</span><canvas data-sp="'+k+'"></canvas><br><span class="ev '+EV[ev][1]+'">'+EV[ev][0]+'</span></div>';
+    return '<div class="fz'+(report?' fzrep':'')+'" id="'+id+'">'
+    +'<div class="fzh"><b>FORENZNÝ PANEL</b><span class="tag">EXPERIMENTÁLNE</span><button class="inf" type="button" aria-label="Info">i</button><span class="sub">OČI · HLAS · TVÁR – ODCHÝLKY OD NORMÁLU TEJTO OSOBY, NIE DÔKAZ KLAMSTVA</span></div>'
+    +(report?'':'<div class="fr"><canvas data-c="frame"></canvas><span class="lb" data-f="subj">SUBJEKT · ŽIVÁ ANALÝZA</span></div>')
+    +'<div class="cap dim" data-f="cap">Titulky sa zobrazia, keď je dostupný prepis reči.</div>'
+    +'<div class="row3"><div><span class="k">ČAS</span><span class="v" data-f="time">0.00 s</span></div>'
+    +'<div><span class="k">RAW INDEX <span data-f="raw">—</span></span><div class="slider"><i data-f="slider" style="left:50%"></i></div></div>'
+    +'<div><span class="k">VERDIKT</span><span class="vd" data-f="verdict">—</span></div></div>'
+    +'<div class="eyes"><div class="pn"><span class="k">GAZE PATH (2 s)</span><canvas data-c="path"></canvas></div>'
+    +'<div class="pn"><span class="k">TARGET</span><canvas data-c="target"></canvas><div class="ft" data-f="hold">HOLD —</div></div>'
+    +'<div class="pn"><span class="k">ĽAVÉ OKO</span><canvas data-c="el" id="'+(report?'r':'')+'fzEL" width="120" height="80"></canvas><div class="ft" data-f="il">—</div></div>'
+    +'<div class="pn"><span class="k">PRAVÉ OKO</span><canvas data-c="er" id="'+(report?'r':'')+'fzER" width="120" height="80"></canvas><div class="ft" data-f="ir">—</div></div></div>'
+    +'<div class="stats"><div><span class="k">SACCADES /min</span><span class="v" data-f="sac">—</span></div><div><span class="k">LAST JUMP</span><span class="v" data-f="jump">—</span></div><div><span class="k">FIXATION</span><span class="v" data-f="fix">—</span></div><div><span class="k">L/R SYNC</span><span class="v" data-f="sync">—</span></div><div><span class="k">BLINKS</span><span class="v" data-f="blinks">—</span></div></div>'
+    +'<div class="sp"><div class="pn"><span class="k">EYE SHAKE (merané) <span data-f="shake">—</span></span><canvas data-sp="shake"></canvas></div><div class="pn"><span class="k">LIDS OPEN <span data-f="lids">—</span></span><canvas data-sp="lids"></canvas></div></div>'
+    +'<div class="tl"><canvas data-c="tl"></canvas></div>'
+    +'<div class="tiles">'
+    +tile('pitch','PITCH','study','Hz')+tile('db','LEVEL','myth','dBFS')+tile('rate','RATE','mixed','w/s')+tile('blink','BLINKS','mixed','/m')
+    +tile('head','HEAD','mixed','fw/s')+tile('gaze','GAZE','weak','% mimo')+tile('lip','LIP PRESS','myth','%')+tile('hands','HANDS','study','')
+    +'</div>'
+    +'<div class="note" data-f="note"></div>'
+    +'<div class="info"><b>Prečo to nie je detektor lži</b><ul><li>Neexistuje spoľahlivý detektor klamstva podľa očí, tváre ani hlasu. Ani polygraf nie je vedecky uznaný ako dôkaz.</li><li>Panel meria len <b>odchýlky od normálu tejto osoby</b> (kalibrácia na začiatku). Odchýlka môže znamenať stres, premýšľanie, únavu, svetlo alebo pohyb – nie klamstvo.</li><li>Štítky: <b>ŠTÚDIA</b> = existuje výskum o súvise so záťažou, <b>SLABÁ ŠTÚDIA</b> = slabé/nejednoznačné dôkazy, <b>ZMIEŠANÉ</b> = výsledky si protirečia, <b>MÝTUS</b> = výskum súvis s klamstvom nepotvrdil.</li><li>„LEANS LIE / TRUTH“ je len názov pásma indexu prevzatý z virálneho videa – ber to ako „viac / menej odchýlok“.</li></ul></div>'
+    +'</div>';
+  }
+  const q=(r,k)=>r.querySelector('[data-f="'+k+'"]');
+  const qc=(r,k)=>r.querySelector('[data-c="'+k+'"]');
+  function setT(r,k,v){ const e=q(r,k); if(!e) return; if(typeof v==='string'&&v.indexOf('<br>')>=0){ if(e.innerHTML!==v) e.innerHTML=v; } else if(e.textContent!==String(v)) e.textContent=v; }
+
+  function update(r,s,live){
+    if(!r||!s) return; const F=st(s); const t=live?(s.running?now():(F.t||0)):(s.duration||F.t||0);
+    setT(r,'time',(+t).toFixed(2)+' s');
+    const raw=F.idx; setT(r,'raw',raw==null?'—':raw.toFixed(3));
+    const sl=q(r,'slider'); if(sl) sl.style.left=(raw==null?50:raw).toFixed(1)+'%';
+    const vd=q(r,'verdict'); if(vd){ const m={lie:['LEANS LIE','#FF6B4A'],truth:['LEANS TRUTH','#7BE0A0'],neu:['NEUTRÁLNE','#FFD166']}; const k=raw==null?'neu':F.verdict; vd.textContent=raw==null?(s.baseReady?'—':'KALIBRÁCIA'):m[k][0]; vd.style.color=m[k][1]; }
+    // caption
+    const tr=s.transcript||[]; let cu=null; for(const u of tr){ if(u.t<=t+0.5) cu=u; } const cap=q(r,'cap');
+    if(cap){ if(cu){ cap.textContent='„'+cu.text+'“'; cap.classList.remove('dim'); } else { cap.textContent=tr.length?'…':'Titulky sa zobrazia, keď je dostupný prepis reči.'; cap.classList.add('dim'); } }
+    const subj=q(r,'subj'); if(subj) subj.textContent='SUBJEKT · '+(({cam:'KAMERA',file:'VIDEO SÚBOR',screen:'OBRAZOVKA'})[s.mode]||'ANALÝZA');
+    setT(r,'hold','HOLD '+f2(F.fixDur,2)+'s');
+    const ir=(E)=>E&&E.dia?'Ø '+E.dia.toFixed(1)+' px<br>≈ '+(E.dia/(E.ew||1)*30).toFixed(1)+' mm':'—';
+    setT(r,'il',ir(F.irisL)); setT(r,'ir',ir(F.irisR));
+    const span=Math.max(10,t-S.baseStart); const sc=F.sacT.filter(x=>t-x<=60).length;
+    setT(r,'sac',F.n?sc+' / '+(sc*60/Math.min(60,span)).toFixed(0):'—');
+    setT(r,'jump',F.lastJump==null?'—':F.lastJump.toFixed(2));
+    setT(r,'fix',F.n?f2(F.fixDur,2)+' s':'—');
+    setT(r,'sync',F.sync==null?'—':(Math.max(0,F.sync)*100).toFixed(1)+'%');
+    setT(r,'blinks',String(((S.ear&&S.ear.blinks)||F.blinks||[]).length));
+    setT(r,'shake',F.shake==null?'—':F.shake.toFixed(2)+'%');
+    setT(r,'lids',F.lidOpen==null?'—':F.lidOpen.toFixed(1)+'%');
+    let lv=S.lastVoice&&Math.abs(t-S.lastVoice.t)<8?S.lastVoice:null;
+    if(lv&&!lv.f0&&S.voice){ for(let i=S.voice.length-1;i>=0;i--){ const w=S.voice[i]; if(t-w.t>6) break; if(w.f0){ lv=Object.assign({},lv,{f0:w.f0}); break; } } }
+    const lastH=(k)=>{ const a=F.hist[k]; for(let i=a.length-1;i>=0;i--) if(a[i].v!=null) return a[i].v; return null; };
+    const audioOK=!!s.hasAudio;
+    setT(r,'pitch',lv&&lv.f0?lv.f0:(live?'—':(lastH('pitch')==null?'—':lastH('pitch'))));
+    setT(r,'db',lv&&lv.db!=null?lv.db.toFixed(1):(live?'—':f2(lastH('db'),1)));
+    setT(r,'rate',F.rate==null?'—':F.rate.toFixed(2));
+    const br=blinkRate(t); setT(r,'blink',br==null?'—':br.toFixed(1));
+    setT(r,'head',F.headV==null?'—':F.headV.toFixed(2));
+    const gz=lastH('gaze'); setT(r,'gaze',gz==null?'—':Math.round(gz));
+    setT(r,'lip',F.lip==null?'—':(F.lip*100).toFixed(1));
+    setT(r,'hands',MODELS.hand?(live?(F.handsNow?'pri tvári':'—'):'—'):'—');
+    const notes=[];
+    if(!audioOK) notes.push('Hlas: zvuk nie je dostupný (pri WhatsApp hovore ho blokuje Android) – PITCH, LEVEL a hlasová stopa sú „—“.');
+    if(!tr.length) notes.push('Tempo RATE: '+(F.rateSrc||'odhad zo slabík v hlase, ak je zvuk')+'.');
+    if(!MODELS.hand) notes.push('HANDS: model rúk nie je načítaný (zapni „Sledovanie rúk“ v nastaveniach).');
+    notes.push('IRIS mm je odhad z pomeru dúhovky a šírky oka (predpoklad ~11,7 mm dúhovka).');
+    const ne=q(r,'note'); if(ne){ const tx=notes.join(' '); if(ne.textContent!==tx) ne.textContent=tx; }
+    // canvases
+    if(!live||true){
+      const fr=qc(r,'frame'); if(fr&&live) drawFrame(fr,s);
+      const pc=qc(r,'path'); if(pc) drawPath(pc,F);
+      const tc=qc(r,'target'); if(tc) drawTarget(tc,F);
+      r.querySelectorAll('canvas[data-sp]').forEach(c=>spark(c,F.hist[c.dataset.sp]||[],c.dataset.sp==='lids'?'#FFD58A':AMBER));
+      const tl=qc(r,'tl'); if(tl) drawTL(tl,s);
+    }
+  }
+
+  function loop(ts){ raf=requestAnimationFrame(loop); if(!on||!root||root.hidden) return; if(ts-lastDraw<66) return; lastDraw=ts; try{ if(S&&S.fz){ S.fz.handsNow=S.handSince!=null||S.mouthSince!=null||S.eyeHandSince!=null; update(root,S,true); } }catch(e){ console.warn('fz',e); } }
+
+  function setOn(v){ on=!!v; try{ localStorage.setItem('fz_on',on?'1':'0'); }catch(e){} const b=document.getElementById('fzToggle'); if(b){ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); } if(root) root.hidden=!on; if(on&&S&&!S.fz) S.fz=mk(); if(on&&S) update(root,S,true); }
+
+  function init(){
+    const vw=document.querySelector('#tab-live .vwrap'); if(!vw) return;
+    const card=vw.parentElement;
+    const bar=document.createElement('div'); bar.className='fzbar'; bar.innerHTML='<button type="button" id="fzToggle" aria-pressed="false">◉ FORENZNÝ PANEL</button>';
+    card.parentElement.insertBefore(bar,card);
+    root=document.createElement('div'); root.innerHTML=panelHtml('fzLive',false); root=root.firstChild; root.hidden=!on; card.appendChild(root);
+    bar.querySelector('button').onclick=()=>setOn(!on);
+    root.querySelector('.inf').onclick=()=>root.querySelector('.info').classList.toggle('open');
+    setOn(on);
+    raf=requestAnimationFrame(loop);
+    // hooks
+    const _bioFace=bioFace; bioFace=function(lm,bx,t,yaw,hy,hp){ _bioFace(lm,bx,t,yaw,hy,hp); try{ face(lm,bx,t); }catch(e){ console.warn('fz face',e); } };
+    const _onFace=onFace; onFace=function(res,t){ _onFace(res,t); if(S&&(!res||!res.faceBlendshapes||!res.faceBlendshapes.length)) noFace(); };
+    const _bioTick=bioTick; bioTick=function(t){ _bioTick(t); try{ if(S&&S.running){ st(S); tick(t); } }catch(e){ console.warn('fz tick',e); } };
+    const _newSession=newSession; newSession=function(mode){ const s=_newSession(mode); s.fz=mk(); return s; };
+    const _buildReport=buildReport; buildReport=function(){ _buildReport(); try{ reportSection(); }catch(e){ console.warn('fz report',e); } };
+  }
+  function reportSection(){
+    const rep=document.getElementById('report'); if(!rep||!S) return;
+    const old=document.getElementById('fzRepCard'); if(old) old.remove();
+    const card=document.createElement('div'); card.className='card'; card.id='fzRepCard';
+    if(!S.fz||!S.fz.n){ card.innerHTML='<h3>Forenzný panel</h3><p class="muted" style="margin:0;font-size:13px">'+(S.source==='call'?'Pri WhatsApp hovore beží analýza v natívnej bubline – forenzný panel (dúhovky, pohľad, viečka) je dostupný pri kamere, video súbore a zdieľaní obrazovky.':'Forenzné dáta nie sú k dispozícii (tvár sa nezachytila).')+'</p>'; rep.appendChild(card); return; }
+    card.innerHTML='<div id="fzRepHost"></div>';
+    rep.appendChild(card);
+    const host=card.querySelector('#fzRepHost'); host.innerHTML=panelHtml('fzReport',true); repRoot=host.firstChild;
+    repRoot.querySelector('.inf').onclick=()=>repRoot.querySelector('.info').classList.toggle('open');
+    // posledné snímky očí nie sú uložené – prekresli z videa, ak je k dispozícii
+    try{ if(vid.videoWidth&&S.fz.irisL){ const keep=S.fz.cropAt; S.fz.cropAt=0; const a=document.getElementById('fzEL'), b=document.getElementById('fzER');
+        // dočasne presmeruj id
+        if(a) a.id='_fzEL'; if(b) b.id='_fzER'; const ra=document.getElementById('rfzEL'), rb=document.getElementById('rfzER'); if(ra) ra.id='fzEL'; if(rb) rb.id='fzER';
+        cropEyes();
+        if(ra) ra.id='rfzEL'; if(rb) rb.id='rfzER'; if(a) a.id='fzEL'; if(b) b.id='fzER'; S.fz.cropAt=keep; } }catch(e){}
+    update(repRoot,S,false);
+    const rr=repRoot, ss=S; setTimeout(()=>{ try{ if(document.body.contains(rr)) update(rr,ss,false); }catch(e){} },350);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+  return {setOn,get on(){return on;},state:()=>S&&S.fz,update:()=>S&&root&&update(root,S,true)};
+})();
+
 </script>
 </body>
 </html>

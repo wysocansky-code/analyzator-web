@@ -1,8 +1,8 @@
 {
- "build": 10,
- "version": "2.4.0",
+ "build": 11,
+ "version": "2.5.0",
  "minShell": 1,
- "sha256": "e69eb4cbaa8c12ffec9de1c54e87ea3cbde9be25ded43ef2bb31e0f23af412dd",
+ "sha256": "3b5f919b123aa0c37ed56ef5082bc7935509f38d9bd6afd1e0885d40a622ba35",
  "file": "app.html",
- "sig": "bakab0xs2ICTXma+v9iGbwOdZj1Cs3QkpnmAdeLK/XO77UOxIctpb6UxPc1dsFOsh6lvigPP601iMhIot6rUvA=="
+ "sig": "uGWQchqpIRGmv96mHPZZ0VvvjGODS2D44QkR50ytKocgX9kWjqHJ+TMUmz0Js/7FPRLsPJ5wtJv5TlQElOmZfA=="
 }
