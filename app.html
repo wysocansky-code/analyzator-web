@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070401">
 <title>Analyzátor – behaviorálna analýza</title>
-<meta name="web-build" content="12" data-version="2.6.0">
+<meta name="web-build" content="13" data-version="2.7.0">
 <style>
 :root{
   --bg:#070A12;--bg2:#0D0803;--card:#0F1524;--card2:#151C2F;--card3:#1B2338;--line:rgba(230,190,130,.10);--line2:rgba(230,190,130,.18);
@@ -1058,11 +1058,18 @@ function sig(name,v,t,floor){
   if(b.mean==null) return null;
   return (v-b.mean)/Math.max(b.sd,b.floor);
 }
+/* v2.7: robustný normál – jeden smiech či kašeľ počas kalibrácie nesmie posunúť priemer ani nafúknuť rozptyl.
+   Odstránia sa len hrubé odľahlé hodnoty (> 5 MAD) a len ak ich je ≤ 5 %; inak je rozdelenie prirodzene „špicaté“ a berie sa celé. */
+function robustStats(v){
+  const md=median(v), mad=1.4826*median(v.map(x=>Math.abs(x-md)));
+  if(mad>0){ const k=v.filter(x=>Math.abs(x-md)<=5*mad); if(k.length>=5 && k.length>=v.length*.95) return {mean:avg(k),sd:sd(k),out:v.length-k.length}; }
+  return {mean:avg(v),sd:sd(v),out:0};
+}
 function finalizeBase(){
-  for(const k in S.B){ const b=S.B[k]; if(b.vals.length>=5){ b.mean=avg(b.vals); b.sd=sd(b.vals); } b.vals=[]; }
+  for(const k in S.B){ const b=S.B[k]; if(b.vals.length>=5){ const r=robustStats(b.vals); b.mean=r.mean; b.sd=r.sd; b.n=b.vals.length; b.out=r.out; } b.vals=[]; }
   // v2.1: koľko signálov má tento človek „normálne“ (počas kalibrácie) – polovica sa odčíta z indexu
   const bl=Math.max(10,(Math.min(now(),S.baseEnd)-S.baseStart));
-  S.baseRate=S.events.filter(e=>e.base&&CUES[e.type]).reduce((a,e)=>a+CUES[e.type].w*e.s,0)/bl;
+  S.baseRate=S.events.filter(e=>e.base&&CUES[e.type]).reduce((a,e)=>a+evW(e),0)/bl;
   if(S.B.headYaw&&S.B.headYaw.mean!=null) S.headRef={yaw:S.B.headYaw.mean,pitch:S.B.headPitch&&S.B.headPitch.mean!=null?S.B.headPitch.mean:0,roll:S.B.headRoll&&S.B.headRoll.mean!=null?S.B.headRoll.mean:0};
   S.baseReady=true;
   sysFeed('✅ Baseline hotová – odteraz sa porovnáva s normálom tohto človeka.');
@@ -1070,16 +1077,20 @@ function finalizeBase(){
 function recalibrate(){
   const t=now(); S.baseStart=t; S.baseEnd=t+ +$('#baseDur').value; S.baseReady=false;
   for(const k in S.B) S.B[k].vals=[];
+  if(S.fz) S.fz.cal={};  // oprava: aj forenzný index sa kalibruje nanovo
   sysFeed('↺ Kalibrujem baseline nanovo ('+$('#baseDur').value+' s). Hovor o neutrálnych veciach.');
 }
 
-/* udalosti */
+/* udalosti – v2.7: q = kvalita merania v čase udalosti (viditeľnosť tváre × fps) pre signály z obrazu */
+const FACE_GROUPS={tvar:1,usmev:1,pery:1,oci:1,hlava:1,ruky:1,pulz:1};
+const evW=e=>{ const c=CUES[e.type]; return c? c.w*e.s*(e.q==null?1:e.q) : 0; };
 function addEvent(type,strength,t,detail){
   const c=CUES[type]; if(!c) return;
   const last=S.lastEv[type]; if(last!=null && Math.abs(t-last)<(c.cool||2)) return;
   S.lastEv[type]=t;
   const inBase=!S.baseReady && t>=S.baseStart && t<S.baseEnd;
-  const ev={type,t,s:+clamp(strength,0.05,1).toFixed(2),detail:detail||'',base:inBase};
+  const fg=FACE_GROUPS[c.g], q=fg? +clamp(S.qFace==null?1:S.qFace,.3,1).toFixed(2) : 1;
+  const ev={type,t,s:+clamp(strength,0.05,1).toFixed(2),q,detail:detail||'',base:inBase};
   S.events.push(ev); feedEvent(ev); updateTactic(ev);
 }
 function feedEvent(ev){
@@ -1205,7 +1216,7 @@ function onFace(res,t){
     if(rec.length>8){ if(reversals(rec,'yaw',4)>=2) S.lastShake=t; if(reversals(rec,'pitch',4)>=2) S.lastNod=t; }
   }
   const ref=S.headRef, hy=ref&&yaw!=null?yaw-ref.yaw:0, hp=ref&&pitch!=null?pitch-ref.pitch:0;
-  const unstable=S.headSpeed>90 || Math.abs(hy)>30; // rýchly pohyb / veľké natočenie – mimika je nespoľahlivá
+  S.relYaw=hy; const unstable=S.headSpeed>90 || Math.abs(hy)>30; // rýchly pohyb / veľké natočenie – mimika je nespoľahlivá
 
   /* --- kto hovorí (pohyb úst) a latencia odpovede z videa --- */
   const mo=A[26]+.25*(g('mouthLowerDownLeft')+g('mouthLowerDownRight'));
@@ -1294,7 +1305,10 @@ function onFace(res,t){
   const gx=(g('eyeLookOutLeft')+g('eyeLookInRight'))/2-(g('eyeLookInLeft')+g('eyeLookOutRight'))/2;
   const gy=(g('eyeLookUpLeft')+g('eyeLookUpRight'))/2-(g('eyeLookDownLeft')+g('eyeLookDownRight'))/2;
   const headAway=Math.abs(hy)>20||Math.abs(hp)>15;
-  if((Math.hypot(gx,gy)>.45||headAway) && bl<.4){ if(S.gazeSince==null) S.gazeSince=t; else if(t-S.gazeSince>1.2) addEvent('gaze',.5,t,(headAway?'hlava ':'oči ')+(t-S.gazeSince).toFixed(1)+' s'); } else S.gazeSince=null;
+  // v2.7: pohľad voči jeho normálu – kamera mimo stredu (telefón nižšie) už nie je „odvrátený pohľad“
+  sig('gzx',gx,t,.05); sig('gzy',gy,t,.05); const GX=S.B.gzx, GY=S.B.gzy;
+  const gdx=gx-(GX&&GX.mean!=null?GX.mean:0), gdy=gy-(GY&&GY.mean!=null?GY.mean:0);
+  if((Math.hypot(gdx,gdy)>.45||headAway) && bl<.4){ if(S.gazeSince==null) S.gazeSince=t; else if(t-S.gazeSince>1.2) addEvent('gaze',.5,t,(headAway?'hlava ':'oči ')+(t-S.gazeSince).toFixed(1)+' s'); } else S.gazeSince=null;
   if(gy>.3 && Math.abs(gx)>.25){ if(S.nlpSince==null) S.nlpSince=t; else if(t-S.nlpSince>.4) addEvent('nlp_eye',.5,t,gx>0?'hore-vľavo (jeho)':'hore-vpravo (jeho)'); } else S.nlpSince=null;
 
   /* --- náklon hlavy a odklon dozadu --- */
@@ -1321,8 +1335,8 @@ function reversals(arr,key,amp){
 function perSecond(t){
   // žmurkanie za min. (okno 20 s)
   while(S.blinks.length && t-S.blinks[0]>60) S.blinks.shift();
-  const win=Math.min(20,Math.max(t-S.baseStart,1));
-  if(t>10){
+  const win=Math.min(20,Math.max(t-(S.tFirst||0),1)); // oprava: okno nezávisí od prekalibrovania
+  if(t-(S.tFirst||0)>10){
     const rate=S.blinks.filter(x=>t-x<=20).length*60/win;
     const z=sig('blink',rate,t,4);
     const bm=S.B.blink&&S.B.blink.mean;
@@ -1403,6 +1417,9 @@ function setupAudio(stream,element){
   S.timers.push(setInterval(audioTick,100)); S.timers.push(setInterval(envTick,40));
   return dest.stream.getAudioTracks()[0];
 }
+/* v2.7: hlas sa priraďuje analyzovanej osobe podľa pohybu jej úst (vizuálna detekcia reči).
+   Mikrofón pri kamere zachytí aj tvoj hlas – ten by inak skresľoval výšku, hlasitosť a tempo jej hlasu. */
+function voiceIsSubject(t){ if(!S.faceBox||t-S.lastFaceSeenT>1) return true; return t-S.lastMouthMoveT<.8; }
 let ACF=null;
 function detectPitch(buf,sr){
   const n=buf.length; const minL=Math.floor(sr/400), maxL=Math.min(Math.floor(sr/70),n>>1);
@@ -1430,7 +1447,8 @@ function audioTick(){
   S.noise = S.noise==null? rms : (rms<S.noise? S.noise*.8+rms*.2 : S.noise*.998+rms*.002);
   const voiced = rms>Math.max(.01,S.noise*3);
   if(voiced){
-    const f=detectPitch(S.abuf,S.sr); if(f>0) S.pitchWin.push(f);
+    const subj=voiceIsSubject(t); S.vgN=(S.vgN||0)+1; if(!subj) S.vgOther=(S.vgOther||0)+1;
+    const f=subj?detectPitch(S.abuf,S.sr):-1; if(f>0) S.pitchWin.push(f);
     if(S.silenceStart!=null){ const gap=t-S.silenceStart; if(S.spoke&&gap>=.3&&gap<1.8) S.env.hes.push(t); if(S.spoke && gap>=1.8 && gap<=8) addEvent('pause',.3+gap/10,t,`${gap.toFixed(1)} s`); S.silenceStart=null; }
     S.spoke=true;
     if(S.pendingLat && t-S.pendingLat.t>.25 && t-S.lastFaceSeenT>1){ S.pendingLat.m.latSrc='zvuk'; S.pendingLat.m.latency=+(t-S.pendingLat.t).toFixed(2); S.pendingLat=null; }
@@ -1525,7 +1543,7 @@ function indexTick(){
   for(let i=S.events.length-1;i>=0;i--){   // v2.1: odzadu, končí pri starých udalostiach (rýchlejšie pri dlhých reláciách)
     const e=S.events[i], age=t-e.t; if(age>16) break;
     if(age<0||age>10||e.base) continue;
-    const c=CUES[e.type]; if(!c) continue; const v=c.w*e.s*Math.exp(-age/4);
+    const c=CUES[e.type]; if(!c) continue; const v=evW(e)*Math.exp(-age/4);
     sum+=v; gsum[c.g]=(gsum[c.g]||0)+e.s*Math.exp(-age/3);
     if(age<=4 && c.g!=='zhluk' && c.w>0) groups.add(c.g);
   }
@@ -1537,8 +1555,18 @@ function indexTick(){
   // spoľahlivosť merania: baseline, viditeľnosť tváre, fps, počet kanálov
   S.visHist.push(t-S.lastFaceSeenT<.6?1:0); if(S.visHist.length>40) S.visHist.shift();
   const vis=avg(S.visHist), fps=S.frameDt>0?1/S.frameDt:0;
-  const fpsF=fps>=20?1:fps>=12?.85:fps>=8?.6:.35, chF=.7+(S.hasAudio?.15:0)+(S.hasSpeech?.15:0);
+  const fpsF=fps>=20?1:fps>=12?.85:fps>=8?.6:.35; S.qFace=vis*fpsF; const chF=.7+(S.hasAudio?.15:0)+(S.hasSpeech?.15:0);
   S.conf=Math.round(100*(S.baseReady?1:.45)*vis*fpsF*chF);
+  // v2.7: navigátor kvality záberu – povie, čo zlepšiť, aby meranie bolo presnejšie
+  const qi=[];
+  if(t-(S.tFirst||0)>3){
+    if(vis<.6) qi.push('TVÁR ČASTO MIMO ZÁBERU');
+    else { if(S.faceBox&&(S.faceBox.x1-S.faceBox.x0)<.12) qi.push('PRIBLÍŽ KAMERU – TVÁR JE MALÁ');
+      if(Math.abs(S.relYaw||0)>25) qi.push('TVÁR JE NATOČENÁ BOKOM');
+      if(S.lum!=null&&S.lum<55) qi.push('MÁLO SVETLA NA TVÁRI'); else if(S.lum!=null&&S.lum>215) qi.push('TVÁR JE PRESVETLENÁ'); }
+    if(fps&&fps<9) qi.push('NÍZKE FPS – MIKROVÝRAZY SA NEHLÁSIA');
+  }
+  S.qIssues=qi;
   S.series.push({t,v:+S.idx.toFixed(1)}); S.confSeries.push({t,v:S.conf}); bioTick(t);
   // UI
   const L=levelOf(S.idx), C=314.16;
@@ -1550,7 +1578,7 @@ function indexTick(){
   $('#bstate').textContent=S.baseReady?'' : `Hovorte o neutrálnych veciach ešte ${Math.max(0,Math.ceil(S.baseEnd-t))} s`;
   for(const g in GROUPS){ if(g==='zhluk')continue; const el=$('#m_'+g); if(!el) continue; const p=Math.min(100,Math.round((gsum[g]||0)*60)); el.style.width=p+'%'; $('#mv_'+g).textContent=p+' %'; }
   $('#vtimer').textContent=fmt(t);
-  $('#gsub').textContent='Spoľahlivosť merania '+S.conf+' %'+(fps?' · '+Math.round(fps)+' fps':'')+' · tvár viditeľná '+Math.round(vis*100)+' %';
+  $('#gsub').textContent='Spoľahlivosť merania '+S.conf+' %'+(fps?' · '+Math.round(fps)+' fps':'')+' · tvár viditeľná '+Math.round(vis*100)+' %'+(qi.length?' · ⚠ '+qi[0].toLowerCase():'');
   if(S.frame%2===0) drawTimeline(); S.frame++;
 }
 function buildMeters(){
@@ -1647,7 +1675,10 @@ async function start(){
       vid.onended=()=>S&&S.running&&stop();
       await vid.play(); track=setupAudio(null,vid);
     }
-  }catch(e){ status('Zdroj sa nepodarilo spustiť: '+e.message); S.running=false; $('#start').disabled=false; return; }
+  }catch(e){ status('Zdroj sa nepodarilo spustiť: '+e.message); S.running=false;
+    // oprava: pri čiastočnom zlyhaní (napr. obrazovka áno, mikrofón nie) zastav už spustené streamy a časovače
+    S.timers.forEach(clearInterval); S.streams.forEach(st=>st.getTracks().forEach(tr=>tr.stop())); try{ S.actx&&S.actx.close(); }catch(_){}
+    $('#start').disabled=false; return; }
   if($('#speech').checked) startSpeech(track);
   status('Analyzujem'); buildMeters();
   setRun(true);
@@ -1667,7 +1698,7 @@ async function start(){
 const HANDS_EL=$('#hands');
 HANDS_EL.addEventListener('change',()=>{ if(HANDS_EL.checked) loadHands(); });
 function processFrame(t){
-  const ts=performance.now(); S.lastProcAt=ts;
+  const ts=performance.now(); S.lastProcAt=ts; if(S.tFirst==null) S.tFirst=t;
   if(t<S.lastFaceT-.5){ resetTransient(); S.lastFaceT=-1; } // pretočenie video súboru dozadu
   let res=null;
   try{ res=MODELS.face.detectForVideo(vid,ts); }
@@ -1725,7 +1756,7 @@ const PROVS={
 const PORDER_DEF=['gemini','claude','openai','xai','mistral','deepseek','openrouter'];
 const DEFAULT_MODELS={
   gemini:['gemini-flash-lite-latest','gemini-3.1-flash-lite','gemini-flash-latest'],
-  claude:['claude-sonnet-4-5','claude-haiku-4-5','claude-3-5-haiku-latest'],
+  claude:['claude-sonnet-5-5','claude-haiku-5-5','claude-sonnet-4-6'],
   openai:['gpt-4o-mini','gpt-4.1-mini','gpt-4o'],
   xai:['grok-4-fast','grok-3-mini'],
   mistral:['mistral-small-latest','mistral-medium-latest'],
@@ -1859,7 +1890,7 @@ const COOL_KEY='ab_cool';
 function coolGet(){ try{ return JSON.parse(store(COOL_KEY)||'{}')||{}; }catch(e){ return {}; } }
 function coolSet(p,model,ms){ try{ const o=coolGet(), now=Date.now(); for(const k in o) if(o[k]<now) delete o[k]; if(ms>0) o[p+'|'+model]=now+ms; else delete o[p+'|'+model]; store(COOL_KEY,JSON.stringify(o)); }catch(e){} }
 const coolUntil=(p,m)=>{ const v=coolGet()[p+'|'+m]; return v&&v>Date.now()?v:0; };
-const STABLE_FIRST={gemini:[],claude:['claude-sonnet-4-5','claude-sonnet-4-6'],openai:['gpt-4o-mini','gpt-4.1-mini'],xai:['grok-4-fast-non-reasoning','grok-4-fast'],mistral:['mistral-small-latest'],deepseek:['deepseek-chat'],openrouter:['openrouter/auto','google/gemini-2.5-flash']};
+const STABLE_FIRST={gemini:[],claude:['claude-sonnet-5-5','claude-sonnet-4-6'],openai:['gpt-4o-mini','gpt-4.1-mini'],xai:['grok-4-fast-non-reasoning','grok-4-fast'],mistral:['mistral-small-latest'],deepseek:['deepseek-chat'],openrouter:['openrouter/auto','google/gemini-2.5-flash']};
 async function candidateModels(p,needVision){
   const out=[]; const pin=pOvr(p)||pSel(p);
   const list=await getModelList(p,false);
@@ -2070,7 +2101,7 @@ async function aiLiveTick(){
    VYHODNOTENIE
    ===================================================================== */
 const WIN=12;
-function wsum(evs){ return evs.reduce((a,e)=>a+CUES[e.type].w*e.s,0); }
+function wsum(evs){ return evs.reduce((a,e)=>a+evW(e),0); }
 function buildReport(){
   const s=S; s.events=(s.events||[]).filter(e=>CUES[e.type]); s.markers=s.markers||[]; s.series=s.series||[];   // oprava: neznámy typ signálu už nezhodí report
   const dur=s.duration||0, post=s.events.filter(e=>!e.base);
@@ -2082,18 +2113,23 @@ function buildReport(){
   const meanIdx=avg(after.map(p=>p.v)), maxIdx=Math.max(0,...after.map(p=>p.v));
   const clusters=post.filter(e=>e.type==='cluster').length;
   const lats=s.markers.map(m=>m.latency).filter(x=>x!=null), latMed=median(lats);
+  /* v2.7: porovnanie s rozdelením bežných 12 s úsekov tej istej relácie (mimo otázok) – percentil namiesto len pomeru.
+     „silnejšie než 95 % bežných úsekov“ je presnejšie než „2,1× normál“, lebo zohľadní, ako veľmi signály kolíšu aj bez otázok. */
+  const bg=[]; for(let a=s.baseEnd;a+WIN<=dur;a+=2){ if(s.markers.some(m=>a<m.t+WIN&&a+WIN>m.t)) continue; bg.push(wsum(post.filter(e=>e.t>=a&&e.t<a+WIN))); }
+  const pctOf=v=>{ if(bg.length<8) return null; let lo=0,eq=0; for(const x of bg){ if(x<v-1e-9) lo++; else if(Math.abs(x-v)<=1e-9) eq++; } return Math.round(100*(lo+.5*eq)/bg.length); };
   const mrows=s.markers.map(m=>{
     const ev=post.filter(e=>e.t>=m.t&&e.t<m.t+WIN);
-    const ratio=(wsum(ev)+.05)/(rate*WIN+.25);
+    const ratio=(wsum(ev)+.05)/(rate*WIN+.25), pct=pctOf(wsum(ev));
     const ans=(s.transcript||[]).filter(u=>u.t>=m.t-1&&u.t<m.t+WIN).map(u=>u.text).join(' ');
-    return {m,ev,ratio,ans};
+    return {m,ev,ratio,pct,ans};
   });
+  s.qstats=mrows.map(r=>({n:r.m.n,t:r.m.t,q:r.m.q||'',ratio:+r.ratio.toFixed(2),pct:r.pct,bg:bg.length}));
   const ranked=[...mrows].sort((a,b)=>b.ratio-a.ratio);
   const peaks=[]; const ser=after;
   for(let i=1;i<ser.length-1;i++){ const p=ser[i]; if(p.v>=40 && p.v>=ser[i-1].v && p.v>=ser[i+1].v && !peaks.some(q=>Math.abs(q.t-p.t)<15)) peaks.push(p); }
   peaks.sort((a,b)=>b.v-a.v); const topPeaks=peaks.slice(0,5).sort((a,b)=>a.t-b.t);
   const byType={}, byGroup={}; let tot=0;
-  for(const e of post){ const w=CUES[e.type].w*e.s; (byType[e.type]=byType[e.type]||{n:0,s:0}); byType[e.type].n++; byType[e.type].s+=w; const g=CUES[e.type].g; if(g!=='zhluk'){ byGroup[g]=(byGroup[g]||0)+w; tot+=w; } }
+  for(const e of post){ const w=evW(e); (byType[e.type]=byType[e.type]||{n:0,s:0}); byType[e.type].n++; byType[e.type].s+=w; const g=CUES[e.type].g; if(g!=='zhluk'){ byGroup[g]=(byGroup[g]||0)+w; tot+=w; } }
   const L=levelOf(meanIdx);
   const chips=evs=>{ const c={}; evs.forEach(e=>c[e.type]=(c[e.type]||0)+1); return Object.entries(c).map(([k,n])=>`<span class="chip"><i style="background:${GROUPS[CUES[k].g].color}"></i>${esc(CUES[k].label)}${n>1?' ×'+n:''}</span>`).join('')||'<span class="muted" style="font-size:12px">žiadne signály</span>'; };
   const vcol=r=>r.ratio>=2.5?'#FF2E93':r.ratio>=1.5?'#FBBF24':'#7BE0A0';
@@ -2148,7 +2184,7 @@ function buildReport(){
   ${bioHtml(s)}
   <div class="card"><h3><span class="ic">${icon('flag')}</span>Kľúčové otázky<small>zoradené podľa reakcie</small></h3>
   ${s.markers.length? ranked.map(r=>`<div class="q"><div class="qh"><div class="qn" style="background:${vcol(r)}22;color:${vcol(r)}">${r.m.n}</div>
-     <div><div class="qt">${r.m.q?esc(r.m.q):'Otázka '+r.m.n}</div><div class="qm">${fmt(r.m.t)}${qconf(r.m)}${r.m.latency!=null?` · latencia ${r.m.latency.toFixed(1)} s${lats.length>=3&&r.m.latency>latMed*1.8?' ⚠':''}`:''}</div></div>
+     <div><div class="qt">${r.m.q?esc(r.m.q):'Otázka '+r.m.n}</div><div class="qm">${fmt(r.m.t)}${qconf(r.m)}${r.m.latency!=null?` · latencia ${r.m.latency.toFixed(1)} s${lats.length>=3&&r.m.latency>latMed*1.8?' ⚠':''}`:''}${r.pct!=null?` · silnejšie než <b>${r.pct} %</b> bežných úsekov${r.pct>=95?' ◆':''}`:''}</div></div>
      <div class="rt" style="color:${vcol(r)}">${r.ratio.toFixed(1)}×<small>${vtxt(r)}</small></div></div>
      <div class="hbar"><div style="width:${Math.min(100,r.ratio/4*100)}%;background:linear-gradient(90deg,${vcol(r)}88,${vcol(r)})"></div></div>
      ${r.ans?`<div class="ans">„${esc(r.ans.slice(0,240))}“</div>`:''}<div>${chips(r.ev)}</div></div>`).join('')
@@ -2162,7 +2198,7 @@ function buildReport(){
     <div style="display:flex;flex-direction:column;gap:8px">${follow.map(f=>`<div class="tactic" style="background:var(--bg2);border-color:var(--line)">${icon('check')}<div>${f}</div></div>`).join('')}</div>
     <p class="muted" style="font-size:12.5px;margin:10px 0 0">Najspoľahlivejšie je overenie faktov a porovnanie výpovedí v čase. Signály z tváre a hlasu ukazujú, kde hľadať.</p></div>
   <div class="card"><h3><span class="ic">${icon('list')}</span>Rozpad signálov</h3><table><tr><th>Signál</th><th>Počet</th><th>Váha</th><th>Vedecká podpora</th><th>Čo to znamená</th></tr>
-  ${Object.entries(byType).sort((a,b)=>b[1].s-a[1].s).map(([k,v])=>`<tr><td><span class="dot" style="background:${GROUPS[CUES[k].g].color}"></span>${esc(CUES[k].label)}</td><td>${v.n}</td><td>${CUES[k].w}</td><td class="muted">${esc(CUES[k].ev)}</td><td class="muted">${esc(CUES[k].ex||'')}</td></tr>`).join('')||'<tr><td colspan=4 class="muted">žiadne</td></tr>'}</table></div>
+  ${Object.entries(byType).sort((a,b)=>b[1].s-a[1].s).map(([k,v])=>`<tr><td><span class="dot" style="background:${GROUPS[CUES[k].g].color}"></span>${esc(CUES[k].label)}</td><td>${v.n}</td><td>${CUES[k].w}</td><td class="muted">${esc(CUES[k].ev)}</td><td class="muted">${esc(CUES[k].ex||'')}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">žiadne</td></tr>'}</table></div>
   <div class="card"><h3><span class="ic">${icon('msg')}</span>Prepis</h3><div class="trans" style="max-height:none">${(s.transcript||[]).length? s.transcript.map(u=>`<div class="bub${u.flags.length?' f':''}"><span class="tm">${fmt(u.t)}</span>${esc(u.text)}${u.flags.length?`<div style="margin-top:5px">${u.flags.map(f=>`<span class="chip">${esc(CUES[f].label)}</span>`).join('')}</div>`:''}</div>`).join(''):(s.source==='call'?'<p class="muted" style="margin:0">Počas WhatsApp hovoru Android neumožňuje prepis reči.</p>':'<p class="muted" style="margin:0">Bez prepisu.</p>')}</div></div>
   <div id="aiOut"></div>`;
   s.tlImg=img;
@@ -2215,8 +2251,9 @@ function rppgSample(t){
   const fx=(lm[109].x+lm[338].x)/2*W, fy=(lm[10].y*.45+lm[151].y*.55)*Hh;
   const R=[[fx,fy,fw*.34,fw*.12],[lm[50].x*W,lm[50].y*Hh,fw*.14,fw*.12],[lm[280].x*W,lm[280].y*Hh,fw*.14,fw*.12]];
   try{ RP.x.clearRect(0,0,20,30); R.forEach((r,i)=>RP.x.drawImage(vid,r[0]-r[2]/2,r[1]-r[3]/2,r[2],r[3],0,i*10,20,10)); }catch(e){ return; }
-  const px=RP.x.getImageData(0,0,20,30).data; let r=0,g=0,b=0,n=0;
-  for(let i=0;i<px.length;i+=4){ const L=px[i]+px[i+1]+px[i+2]; if(L<40||L>720) continue; r+=px[i]; g+=px[i+1]; b+=px[i+2]; n++; }
+  const px=RP.x.getImageData(0,0,20,30).data; let r=0,g=0,b=0,n=0,la=0;
+  for(let i=0;i<px.length;i+=4){ const L=px[i]+px[i+1]+px[i+2]; la+=L; if(L<40||L>720) continue; r+=px[i]; g+=px[i+1]; b+=px[i+2]; n++; }
+  S.lum=S.lum==null? la/(px.length/4)/3 : S.lum*.9+.1*la/(px.length/4)/3;
   if(n<60) return;
   if(H.samp.length && t<H.samp[H.samp.length-1].t) H.samp=[]; // pretočené video
   H.samp.push({t,g:g/n,r:r/n,b:b/n}); while(H.samp.length && t-H.samp[0].t>20) H.samp.shift();
@@ -2234,18 +2271,32 @@ function hrCalc(t){
   const H=S.hr, sm=H.samp.filter(p=>t-p.t<=12&&p.t<=t+.5);
   if(sm.length<40){ H.q=0; return; }
   const span=sm[sm.length-1].t-sm[0].t; if(span<7||sm.length/span<5){ H.q=0; return; }
-  const N=Math.floor(span*HR_FS), x=new Float64Array(N); let j=0;
-  for(let i=0;i<N;i++){ const tt=sm[0].t+i/HR_FS; while(j<sm.length-2&&sm[j+1].t<tt) j++; const a=sm[j], b=sm[j+1]; const u=b.t>a.t?(tt-a.t)/(b.t-a.t):0; x[i]=a.g+(b.g-a.g)*clamp(u,0,1); }
-  let m=0; for(let i=0;i<N;i++) m+=x[i]; m/=N; for(let i=0;i<N;i++) x[i]=x[i]/m-1;
-  const y=bandpass(x,HR_FS);
-  const P=[]; let best=0,bk=0,tot=0;
-  for(let bpm=42;bpm<=180;bpm++){ const f=bpm/60; let re=0,im=0;
-    for(let i=0;i<N;i++){ const w=.5-.5*Math.cos(2*Math.PI*i/(N-1)), ph=2*Math.PI*f*i/HR_FS; re+=w*y[i]*Math.cos(ph); im-=w*y[i]*Math.sin(ph); }
-    const p=re*re+im*im; P.push(p); tot+=p; if(p>best){ best=p; bk=P.length-1; } }
-  let off=0; if(bk>0&&bk<P.length-1){ const den=P[bk-1]-2*P[bk]+P[bk+1]; if(den) off=clamp(.5*(P[bk-1]-P[bk+1])/den,-.5,.5); }
-  const est=42+bk+off;
-  let pk=0; for(let k=Math.max(0,bk-3);k<=Math.min(P.length-1,bk+3);k++) pk+=P[k];
-  const q=clamp((pk/Math.max(tot,1e-12)-.12)/.45,0,1);
+  const N=Math.floor(span*HR_FS), Rr=new Float64Array(N), Gg=new Float64Array(N), Bb=new Float64Array(N); let j=0;
+  for(let i=0;i<N;i++){ const tt=sm[0].t+i/HR_FS; while(j<sm.length-2&&sm[j+1].t<tt) j++; const a=sm[j], b=sm[j+1]; const u=clamp(b.t>a.t?(tt-a.t)/(b.t-a.t):0,0,1);
+    Rr[i]=a.r+(b.r-a.r)*u; Gg[i]=a.g+(b.g-a.g)*u; Bb[i]=a.b+(b.b-a.b)*u; }
+  /* v2.7: dva odhady a vyberie sa ten s čistejším spektrom:
+     (1) zelený kanál (pôvodný), (2) POS – Plane-Orthogonal-to-Skin (Wang et al. 2017, IEEE TBME),
+     ktorý kombinuje R, G, B a potláča zmeny osvetlenia a pohyb hlavy. */
+  const green=new Float64Array(N); { let m=0; for(let i=0;i<N;i++) m+=Gg[i]; m/=N; for(let i=0;i<N;i++) green[i]=Gg[i]/m-1; }
+  const pos=new Float64Array(N), l=Math.max(8,Math.round(1.6*HR_FS)), s1=new Float64Array(l), s2=new Float64Array(l);
+  for(let n=0;n+l<=N;n++){
+    let mr=0,mg=0,mb=0; for(let k=0;k<l;k++){ mr+=Rr[n+k]; mg+=Gg[n+k]; mb+=Bb[n+k]; } mr/=l; mg/=l; mb/=l;
+    if(mr<=0||mg<=0||mb<=0) continue;
+    let a1=0,a2=0; for(let k=0;k<l;k++){ const rn=Rr[n+k]/mr, gn=Gg[n+k]/mg, bn=Bb[n+k]/mb; s1[k]=gn-bn; s2[k]=gn+bn-2*rn; a1+=s1[k]; a2+=s2[k]; }
+    a1/=l; a2/=l; let v1=0,v2=0; for(let k=0;k<l;k++){ v1+=(s1[k]-a1)**2; v2+=(s2[k]-a2)**2; }
+    const al=Math.sqrt(v1/Math.max(v2,1e-12)); let hm=0; const hk=new Float64Array(l);
+    for(let k=0;k<l;k++){ hk[k]=s1[k]+al*s2[k]; hm+=hk[k]; } hm/=l;
+    for(let k=0;k<l;k++) pos[n+k]+=hk[k]-hm;
+  }
+  const spec=x=>{ const y=bandpass(x,HR_FS), P=[]; let best=0,bk=0,tot=0;
+    for(let bpm=42;bpm<=180;bpm++){ const f=bpm/60; let re=0,im=0;
+      for(let i=0;i<N;i++){ const w=.5-.5*Math.cos(2*Math.PI*i/(N-1)), ph=2*Math.PI*f*i/HR_FS; re+=w*y[i]*Math.cos(ph); im-=w*y[i]*Math.sin(ph); }
+      const p=re*re+im*im; P.push(p); tot+=p; if(p>best){ best=p; bk=P.length-1; } }
+    let off=0; if(bk>0&&bk<P.length-1){ const den=P[bk-1]-2*P[bk]+P[bk+1]; if(den) off=clamp(.5*(P[bk-1]-P[bk+1])/den,-.5,.5); }
+    let pk=0; for(let k=Math.max(0,bk-3);k<=Math.min(P.length-1,bk+3);k++) pk+=P[k];
+    return {y,est:42+bk+off,q:clamp((pk/Math.max(tot,1e-12)-.12)/.45,0,1)}; };
+  const sg=spec(green), sp=spec(pos), best=sp.q>=sg.q?sp:sg; H.method=best===sp?'POS':'G';
+  const y=best.y, est=best.est, q=best.q;
   H.q=q; H.wave=Array.from(y.slice(-6*HR_FS));
   if(q>=.15) H.bpm= H.bpm==null? est : H.bpm+(est-H.bpm)*(.25+.5*q);
   if(q>=.3 && H.bpm!=null){
@@ -2257,7 +2308,7 @@ function hrCalc(t){
 function bioFace(lm,bx,t,yaw,hy,hp){
   const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   /* EAR (eye aspect ratio) – vlastný prah podľa otvoreného oka tohto človeka */
-  if(lm[386]&&lm[263]){
+  if(lm[386]&&lm[263]&&Math.abs(hy)<25&&Math.abs(hp)<20){ // v2.7: pri natočenej hlave je EAR skreslený
     const e=(d(lm[159],lm[145])/Math.max(1e-6,d(lm[33],lm[133]))+d(lm[386],lm[374])/Math.max(1e-6,d(lm[362],lm[263])))/2;
     const E=S.ear; E.cur=e;
     if(!E.closed && (E.open==null || e>E.open*.8)) E.open=E.open==null? e : E.open*.95+e*.05;
@@ -2271,7 +2322,8 @@ function bioFace(lm,bx,t,yaw,hy,hp){
   let away=false;
   if(lm.length>=478){
     const rl=(lm[468].x-lm[33].x)/((lm[133].x-lm[33].x)||1e-6), rr=(lm[473].x-lm[362].x)/((lm[263].x-lm[362].x)||1e-6);
-    const h=(rl+rr)/2; S.irisH=h; if(isFinite(h)) away=Math.abs(h-.5)>.17;
+    const h=(rl+rr)/2; S.irisH=h;
+    if(isFinite(h)){ sig('irisH',h,t,.03); const ib=S.B.irisH, c0=ib&&ib.mean!=null?ib.mean:.5, tol=ib&&ib.mean!=null?Math.max(.12,3*(ib.sd||0)):.17; away=Math.abs(h-c0)>tol; }
   }
   if(Math.abs(hy)>20||Math.abs(hp)>15) away=true;
   S.gzN++; if(away) S.gzA++;
@@ -2287,11 +2339,11 @@ function envTick(){
   if(!S||!S.running||!S.an) return;
   const t=now(), E=S.env, B=S.abuf; S.an.getFloatTimeDomainData(B);
   let e=0; const h=B.length>>1; for(let i=h;i<B.length;i++) e+=B[i]*B[i]; const rms=Math.sqrt(e/h);
-  const nz=S.noise==null?.003:S.noise, hi=Math.max(.012,nz*4), lo=hi*.6;
-  if(E.st===0 && rms>hi && t-E.last>.12){ E.st=1; E.last=t; E.syl.push(t); }
+  const nz=S.noise==null?.003:S.noise, hi=Math.max(.012,nz*4), lo=hi*.6, subj=voiceIsSubject(t);
+  if(E.st===0 && rms>hi && t-E.last>.12 && subj){ E.st=1; E.last=t; E.syl.push(t); }
   else if(E.st===1 && rms<lo) E.st=0;
   const dt=E.lt!=null&&t>E.lt? Math.min(.15,t-E.lt) : .04; E.lt=t;
-  if(rms>Math.max(.01,nz*3)){ E.db.push(20*Math.log10(rms+1e-9)); E.vt+=dt; }
+  if(rms>Math.max(.01,nz*3) && subj){ E.db.push(20*Math.log10(rms+1e-9)); E.vt+=dt; }
   while(E.syl.length && t-E.syl[0]>10) E.syl.shift();
 }
 function voiceSecond(t){
@@ -2312,7 +2364,7 @@ function bioTick(t){
   if(sec!==S.lastFeatSec){
     S.lastFeatSec=sec;
     if(H.samp.length) hrCalc(t);
-    const blinkR=t>5&&E.cur!=null? E.blinks.filter(x=>t-x<=20).length*60/Math.min(20,Math.max(5,t-S.baseStart)) : null;
+    const blinkR=t>5&&E.cur!=null? E.blinks.filter(x=>t-x<=20).length*60/Math.min(20,Math.max(5,t-(S.tFirst||0))) : null;
     const gaze=S.gzN?S.gzA/S.gzN:null; S.gzN=S.gzA=0;
     const v=S.lastVoice&&Math.abs(t-S.lastVoice.t)<2?S.lastVoice:null;
     const row={t:sec,idx:+S.idx.toFixed(1),bpm:H.bpm!=null&&H.q>=.2?+H.bpm.toFixed(1):null,q:+H.q.toFixed(2),blink:blinkR!=null?+blinkR.toFixed(1):null,ear:E.cur!=null?+E.cur.toFixed(3):null,gaze:gaze!=null?+gaze.toFixed(2):null,hv:Math.round(S.hvMax),f0:v?v.f0:null,db:v?v.db:null,tempo:v?v.tempo:null,hes:v?v.hes:null,face:t-S.lastFaceSeenT<1?1:0};
@@ -2486,7 +2538,8 @@ async function aiVerdict(){
   out.innerHTML='<div class="card vd-wait"><span class="spin"></span>AI vyhodnocuje úseky…</div>';
   const F=segFeatures(s), types=[...new Set((s.events||[]).filter(e=>CUES[e.type]).map(e=>e.type))];
   const rules=types.map(k=>'- '+CUES[k].label+': '+(CUES[k].ex||'')+' [vedecká podpora: '+CUES[k].ev+']').join('\n');
-  const data={zdroj:s.source,dlzka:fmt(s.duration||0),baseline:fmt(s.baseStart||0)+'–'+fmt(s.baseEnd||0),normal:F.base,useky:F.segs};
+  const data={zdroj:s.source,dlzka:fmt(s.duration||0),baseline:fmt(s.baseStart||0)+'–'+fmt(s.baseEnd||0),normal:F.base,useky:F.segs,
+    otazky:(s.qstats||[]).map(q=>({otazka:'⚑'+q.n+(q.q?' '+q.q:''),cas:fmt(q.t),reakcia_vs_normal:q.ratio+'×',percentil_vs_bezne_useky:q.pct}))};
   const text='Si skúsený analytik neverbálnej komunikácie a výpovedí. Pracuješ podľa Ekmana (FACS, mikrovýrazy, „hot spots“, zhluky signálov, vždy porovnanie s baseline), podľa zásad z Mentalistu a Lie to Me (nesúlad slov a tela, časovanie výrazu, reakcie na kľúčové otázky) – ale s vedomím výskumu (DePaulo, Vrij): žiadny jednotlivý znak nie je dôkazom klamstva.\nDostaneš kompaktný súhrn meraní z videa/rozhovoru po úsekoch (nie surové snímky). Hodnoty sú odhady z kamery a mikrofónu; pulz je rPPG odhad z farby pokožky.\n'+AI_RULES+'\n\nVýznam signálov, ktoré sa objavili:\n'+(rules||'(žiadne)')+'\n\nDÁTA (JSON):\n'+JSON.stringify(data)+'\n\nÚloha: Porovnaj každý úsek s normálom (baseline). Vráť IBA platný JSON (bez markdownu a komentárov) v tvare:\n{"celkovo":{"uroven":"nízka|stredná|vysoká","zhrnutie":"2–3 vety","zdovodnenie":"ktoré signály a o koľko sa líšia od normálu"},"useky":[{"od":"mm:ss","do":"mm:ss","uroven":"nízka|stredná|vysoká","hodnotenie":"1 veta","zdovodnenie":"konkrétne čísla a signály"}],"doptat_sa":["konkrétna otázka – a prečo práve tam"],"obmedzenia":"1–2 vety o spoľahlivosti"}\nÚroveň = miera stresu/nesúladu voči normálu, NIE pravdepodobnosť klamstva. Píš po slovensky, stručne.';
   let prompt=text; const kf=(document.getElementById('aiFrames')||{}).checked?pickFrames(s):[];
   if(kf.length && activeProvs().some(p=>PROVS[p].vision))
@@ -2679,6 +2732,7 @@ Pravidlá: Správy zarovnané vpravo (odoslané majiteľom telefónu) označ men
 $('#shots').onclick=()=>$('#shotFile').click();
 $('#shotFile').onchange=async()=>{ const fs=[...$('#shotFile').files]; $('#shotFile').value=''; if(!fs.length) return; const b=[]; for(const f of fs) b.push(await fileToJpegB64(f)); ocrImages(b); };
 function loadNativeSession(o){
+  if(S&&S.running) stop(); // oprava: bežiaca relácia by inak ostala bez obsluhy (kamera by bežala ďalej)
   S={...o,mode:'call',source:'call',started:new Date(o.startedMs),transcript:[],running:false,baseReady:true,B:{},lastEv:{},streams:[],timers:[]};
   buildReport(); showTab('report');
 }
@@ -2886,7 +2940,7 @@ const FZ=(function(){
     add(zOf('lip',F.lip,.05),.6);
     add(zOf('shake',F.shake,.15),.5);
     if(F.cal.gx&&F.cal.gx.length>=8){ const mx=avg(F.cal.gx), my=avg(F.cal.gy), sxy=Math.max(.03,Math.hypot(sd(F.cal.gx),sd(F.cal.gy))); add(Math.hypot(F.gx-mx,F.gy-my)/sxy,.4); }
-    const br=blinkRate(t); if(S.B.blink&&S.B.blink.mean!=null&&br!=null) add((br-S.B.blink.mean)/Math.max(S.B.blink.sd||0,4),.6,true);
+    const br=blinkRate(t); add(zOf('blink',br,4),.6,true); // oprava: porovnáva EAR žmurkanie s EAR normálom (predtým s iným detektorom)
     const lv=S.lastVoice&&Math.abs(t-S.lastVoice.t)<8?S.lastVoice:null;
     if(lv&&lv.f0&&S.B.pitch&&S.B.pitch.mean!=null) add((lv.f0-S.B.pitch.mean)/Math.max(S.B.pitch.sd||0,8),.7);
     // udalosti (existujúci index) – krátkodobé signály
@@ -2896,7 +2950,7 @@ const FZ=(function(){
     const raw=Math.max(cont, ev*0.9);
     return clamp01(raw,0,100);
   }
-  function blinkRate(t){ const SS=S||IDLE; const b=(SS.ear&&SS.ear.blinks)||[]; if(t<6) return null; const win=Math.min(30,Math.max(5,t-SS.baseStart)); return b.filter(x=>t-x<=win&&x<=t).length*60/win; }
+  function blinkRate(t){ const SS=S||IDLE; const b=(SS.ear&&SS.ear.blinks)||[]; if(t-(SS.tFirst||0)<6) return null; const win=Math.min(30,Math.max(5,t-(SS.tFirst||0))); return b.filter(x=>t-x<=win&&x<=t).length*60/win; }
   function verdictOf(F,v){
     if(v==null) return F.verdict;
     if(F.verdict==='lie'){ if(v<56) F.verdict=v<=44?'truth':'neu'; }
@@ -2913,6 +2967,7 @@ const FZ=(function(){
     const sec=Math.floor(t);
     if(sec!==F.lastSec){ F.lastSec=sec;
       const lv=S.lastVoice&&Math.abs(t-S.lastVoice.t)<8?S.lastVoice:null;
+      if(!S.baseReady && t>=S.baseStart && t<S.baseEnd){ const b0=blinkRate(t); if(b0!=null) (F.cal.blink||(F.cal.blink=[])).push(b0); }
       const ri=rateInfo(t); F.rate=ri.v; F.rateSrc=ri.src;
       const h=F.hist, put=(k,v)=>push(h[k],{t,v},t,90);
       put('pitch',lv?lv.f0:null); put('db',lv?lv.db:null); put('rate',ri.v); put('blink',blinkRate(t)); put('head',F.headV);
@@ -2934,6 +2989,9 @@ const FZ=(function(){
       // prepočet súradníc landmarkov
       const bx=s.faceBox; if(bx&&s.fz&&s.fz.face){ const X=v=>(W-dw)/2+v*vw*sc, Y=v=>(H-dh)/2+v*vh*sc; const x0=X(bx.x0),y0=Y(bx.y0),x1=X(bx.x1),y1=Y(bx.y1),L=Math.min(x1-x0,y1-y0)*.22;
         x.strokeStyle=AMBER; x.lineWidth=2; x.beginPath(); x.moveTo(x0,y0+L);x.lineTo(x0,y0);x.lineTo(x0+L,y0); x.moveTo(x1-L,y0);x.lineTo(x1,y0);x.lineTo(x1,y0+L); x.moveTo(x1,y1-L);x.lineTo(x1,y1);x.lineTo(x1-L,y1); x.moveTo(x0+L,y1);x.lineTo(x0,y1);x.lineTo(x0,y1-L); x.stroke(); } }catch(e){} }
+    if(s.running){ const qv=s.conf||0, qc=qv>=70?'#7BE0A0':qv>=45?'#FFD166':'#FF6B4A'; x.font='700 10px '+MONO; const lb='KVALITA '+qv+'%'+(s.hr&&s.hr.method?' · PULZ '+s.hr.method:''), tw=x.measureText(lb).width+10;
+      x.fillStyle='rgba(10,6,2,.75)'; x.fillRect(W-tw-8,8,tw,16); x.strokeStyle=qc; x.lineWidth=1; x.strokeRect(W-tw-8,8,tw,16); x.fillStyle=qc; x.fillText(lb,W-tw-3,20);
+      (s.qIssues||[]).slice(0,2).forEach((m,i)=>{ const w2=x.measureText('⚠ '+m).width+10, yy=H-28-i*19; x.fillStyle='rgba(10,6,2,.8)'; x.fillRect(8,yy,w2,16); x.fillStyle='#FF9A2E'; x.fillText('⚠ '+m,13,yy+12); }); }
     const L=16; x.strokeStyle='rgba(255,176,32,.8)'; x.lineWidth=2; x.beginPath();
     [[4,4,1,1],[W-4,4,-1,1],[4,H-4,1,-1],[W-4,H-4,-1,-1]].forEach(([a,b,sx,sy])=>{ x.moveTo(a+sx*L,b); x.lineTo(a,b); x.lineTo(a,b+sy*L); }); x.stroke();
   }
@@ -2977,7 +3035,7 @@ const FZ=(function(){
     x.fillStyle='rgba(255,60,60,.07)'; x.fillRect(lab,4,W-lab-6,hTop/2-2);
     x.fillStyle='rgba(60,220,140,.06)'; x.fillRect(lab,4+hTop/2,W-lab-6,hTop/2-2);
     const Y=v=>4+(1-v/100)*(hTop-4);
-    x.font='700 8px '+MONO; x.fillStyle='#FF6B4A'; x.fillText('LOŽ?',2,12); x.fillStyle='rgba(255,200,120,.6)'; x.fillText('50',2,Y(50)+3); x.fillStyle='#7BE0A0'; x.fillText('PRAVDA?',2,hTop-2);
+    x.font='700 8px '+MONO; x.fillStyle='#FF6B4A'; x.fillText('ODCH.',2,12); x.fillStyle='rgba(255,200,120,.6)'; x.fillText('50',2,Y(50)+3); x.fillStyle='#7BE0A0'; x.fillText('NORM.',2,hTop-2);
     x.strokeStyle=DIM; x.setLineDash([3,3]); x.beginPath(); x.moveTo(lab,Y(50)); x.lineTo(W-6,Y(50)); x.stroke(); x.setLineDash([]);
     // kalibrácia
     x.fillStyle='rgba(255,255,255,.05)'; x.fillRect(X(s.baseStart||0),4,Math.max(0,X(Math.min(s.baseEnd||0,t1))-X(s.baseStart||0)),hTop);
@@ -3029,7 +3087,7 @@ const FZ=(function(){
     +tile('head','HEAD','mixed','fw/s')+tile('gaze','GAZE','weak','% mimo')+tile('lip','LIP PRESS','myth','%')+tile('hands','HANDS','study','')
     +'</div>'
     +'<div class="note" data-f="note"></div>'
-    +'<div class="info"><b>Prečo to nie je detektor lži</b><ul><li>Neexistuje spoľahlivý detektor klamstva podľa očí, tváre ani hlasu. Ani polygraf nie je vedecky uznaný ako dôkaz.</li><li>Panel meria len <b>odchýlky od normálu tejto osoby</b> (kalibrácia na začiatku). Odchýlka môže znamenať stres, premýšľanie, únavu, svetlo alebo pohyb – nie klamstvo.</li><li>Štítky: <b>ŠTÚDIA</b> = existuje výskum o súvise so záťažou, <b>SLABÁ ŠTÚDIA</b> = slabé/nejednoznačné dôkazy, <b>ZMIEŠANÉ</b> = výsledky si protirečia, <b>MÝTUS</b> = výskum súvis s klamstvom nepotvrdil.</li><li>„LEANS LIE / TRUTH“ je len názov pásma indexu prevzatý z virálneho videa – ber to ako „viac / menej odchýlok“.</li></ul></div>'
+    +'<div class="info"><b>Prečo to nie je detektor lži</b><ul><li>Neexistuje spoľahlivý detektor klamstva podľa očí, tváre ani hlasu. Ani polygraf nie je vedecky uznaný ako dôkaz.</li><li>Panel meria len <b>odchýlky od normálu tejto osoby</b> (kalibrácia na začiatku). Odchýlka môže znamenať stres, premýšľanie, únavu, svetlo alebo pohyb – nie klamstvo.</li><li>Štítky: <b>ŠTÚDIA</b> = existuje výskum o súvise so záťažou, <b>SLABÁ ŠTÚDIA</b> = slabé/nejednoznačné dôkazy, <b>ZMIEŠANÉ</b> = výsledky si protirečia, <b>MÝTUS</b> = výskum súvis s klamstvom nepotvrdil.</li><li>Verdikt panelu je len pásmo indexu: „vysoká odchýlka“ / „blízko normálu“. Nič nehovorí o pravde ani klamstve.</li></ul></div>'
     +'</div>';
   }
   const q=(r,k)=>r.querySelector('[data-f="'+k+'"]');
@@ -3041,7 +3099,7 @@ const FZ=(function(){
     setT(r,'time',(+t).toFixed(2)+' s');
     const raw=F.idx; const idle=live&&(!s.running&&!F.n); setT(r,'raw',raw==null?(idle?'· · ·':'—'):raw.toFixed(3));
     const sl=q(r,'slider'); if(sl) sl.style.left=(raw==null?50:raw).toFixed(1)+'%';
-    const vd=q(r,'verdict'); if(vd){ const m={lie:['LEANS LIE','#FF6B4A'],truth:['LEANS TRUTH','#7BE0A0'],neu:['NEUTRÁLNE','#FFD166']}; const k=raw==null?'neu':F.verdict; vd.textContent=IDLE_?'ČAKÁ':(raw==null?(s.baseReady?'—':'KALIBRÁCIA'):m[k][0]); vd.style.color=m[k][1]; }
+    const vd=q(r,'verdict'); if(vd){ const m={lie:['VYSOKÁ ODCHÝLKA','#FF6B4A'],truth:['BLÍZKO NORMÁLU','#7BE0A0'],neu:['MIERNA ODCHÝLKA','#FFD166']}; const k=raw==null?'neu':F.verdict; vd.textContent=IDLE_?'ČAKÁ':(raw==null?(s.baseReady?'—':'KALIBRÁCIA'):m[k][0]); vd.style.color=m[k][1]; }
     // caption
     const tr=s.transcript||[]; let cu=null; for(const u of tr){ if(u.t<=t+0.5) cu=u; } const cap=q(r,'cap');
     if(cap){ if(cu){ cap.textContent='„'+cu.text+'“'; cap.classList.remove('dim'); } else { cap.textContent=IDLE_?'Titulky reči sa zobrazia počas analýzy':(tr.length?'…':'Titulky sa zobrazia, keď je dostupný prepis reči.'); cap.classList.add('dim'); } }
@@ -3077,7 +3135,7 @@ const FZ=(function(){
     if(!audioOK) notes.push('Hlas: zvuk nie je dostupný (pri WhatsApp hovore ho blokuje Android) – PITCH, LEVEL a hlasová stopa sú „—“.');
     if(!tr.length) notes.push('Tempo RATE: '+(F.rateSrc||'odhad zo slabík v hlase, ak je zvuk')+'.');
     if(!MODELS.hand) notes.push('HANDS: model rúk nie je načítaný (zapni „Sledovanie rúk“ v nastaveniach).');
-    notes.push('IRIS mm je odhad z pomeru dúhovky a šírky oka (predpoklad ~11,7 mm dúhovka).');
+    notes.push('IRIS mm je hrubý odhad z pomeru dúhovky k šírke oka (predpoklad ~30 mm šírka oka). Zrenička sa z bežnej kamery merať nedá.');
     const ne=q(r,'note'); if(ne){ const tx=notes.join(' '); if(ne.textContent!==tx) ne.textContent=tx; }
     // canvases
     if(!live||true){
